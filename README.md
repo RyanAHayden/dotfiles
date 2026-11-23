@@ -67,6 +67,13 @@ On the machine doing the waking (any with bash + ssh, e.g. a laptop), copy
 [`.config/wake-pc.conf.example`](.config/wake-pc.conf.example) to `~/.config/wake-pc.conf`,
 fill it in, then run `wake-pc`. From a phone, SSH to the relay and send the packet from there.
 
+### Pasting images into Claude Code over SSH
+
+Claude Code on a server looks for an image on the server's clipboard, not this machine's. In tmux, Ctrl+V in a pane
+that's in ssh sends an image copied here to the server's `/tmp` and pastes its path, which Claude Code attaches
+(`~/bin/ssh-paste-image`, bound in `tmux.conf`; needs key login). With no image copied, and in every other pane,
+it's a normal Ctrl+V.
+
 ## Gaming
 
 ### Stretched res
