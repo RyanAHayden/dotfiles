@@ -1,4 +1,15 @@
---ignore='^/etc$'
---ignore='^/README\.md$'
---ignore='^/setup\.sh$'
---ignore='^/\.local$'
+# NOTE: --ignore patterns are matched against the BASENAME only, anchored at
+# its end. The path-anchored form (^/name$) works in .stow-local-ignore files
+# but NOT here, so it silently matched nothing and these entries did nothing.
+# These add to stow's built-in defaults (which already cover .git, README.*).
+
+# contents of etc/ are deployed to /etc by setup.sh, never symlinked into $HOME
+--ignore='^etc$'
+
+# repo housekeeping files that must not land in $HOME
+--ignore='^README\.md$'
+--ignore='^setup\.sh$'
+--ignore='^\.stowrc$'
+
+# .local is stowed in a separate pass by setup.sh (see comment there)
+--ignore='^\.local$'
