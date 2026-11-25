@@ -23,6 +23,19 @@ Use at your own risk.
 
 Extra packages: `omarchy pkg add wiremix mangohud` (setup.sh installs both)
 
+### Work PC
+
+`./setup.sh --work` (remembered: later runs are plain `./setup.sh`; `./setup.sh --home` undoes it). It only:
+
+- links the dotfiles, without `--adopt`: a file the PC already has as its own (monitors, bar layout, ...) stays, the repo's is skipped, and the end lists them
+- clears links to files the repo no longer has
+- installs the apps the keybindings launch (KeePassXC, wiremix, dolphin)
+
+Boot, login, ssh, services, themes, games and the personal repos are left alone.
+Work-only shell lines go in `~/.bashrc.local`, work-only Hyprland rules in `~/.config/hypr/local.lua` (both untracked).
+
+`cop` launches Copilot with `--allow-all`; `cops` is the same under `clds`'s temporary sudo session.
+
 Discord theme (Vencord):
 `https://raw.githubusercontent.com/refact0r/system24/refs/heads/main/theme/flavors/system24-auto.theme.css`
 
@@ -98,7 +111,7 @@ sysctl.kernel.kexec_load_disabled=1`).
 Set the game to 1440x1080 fullscreen.
 
 Or let the launch do it (stretched while the game runs, restored on exit/crash):
-`PROTON_USE_XALIA=0 /home/ryha/bin/stretch-run mangohud %command%`.
+`PROTON_USE_XALIA=0 ~/bin/stretch-run mangohud %command%`.
 `PROTON_USE_XALIA=0` turns off Xalia, Proton's controller helper for launchers (uses ~4% CPU,
 most games don't need it). Check with `pgrep xalia` (should print nothing).
 

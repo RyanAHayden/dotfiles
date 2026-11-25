@@ -12,12 +12,25 @@ fi
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-echo "==> dotfiles setup"
+# Work PC: ./setup.sh --work (remembered, so later runs are plain ./setup.sh; ./setup.sh --home undoes it).
+# It only links the dotfiles and installs the apps the keybindings launch. Nothing from this PC is pulled into
+# the repo, and boot, login, ssh, services and other system files are left alone.
+work_flag="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/work"
+case "${1:-}" in
+  --work) mkdir -p "$(dirname "$work_flag")" && touch "$work_flag" ;;
+  --home) rm -f "$work_flag" ;;
+  "") ;;
+  *) echo "usage: ./setup.sh [--work|--home]" >&2; exit 1 ;;
+esac
+work=false
+[ -e "$work_flag" ] && work=true
+
+echo "==> dotfiles setup$($work && echo " (work PC)")"
 
 # Questions first, so everything after runs unattended. Answer ahead with an env var (STEAM=n ./setup.sh);
 # without a terminal the default is used.
 # Steam: Gaming Mode, Decky, PartyDeck (github.com/RyanAHayden/steam). The Steam client is x86_64 only.
-if omarchy-hw-x86; then
+if ! $work && omarchy-hw-x86; then
   [ -z "${STEAM:-}" ] && [ -t 0 ] && read -rp "Set up Steam (Gaming Mode, Decky, PartyDeck)? [Y/n] " STEAM || true
   case "${STEAM:-y}" in [Nn]*) STEAM=n ;; *) STEAM=y ;; esac
 else
@@ -43,6 +56,23 @@ before=$(changed)
 { find ~/.config ~/.local -lname "$DOTFILES/*" 2>/dev/null || true; } | while read -r l; do
   ln -sfn "$(realpath -s --relative-to="$(dirname "$l")" "$(readlink "$l")")" "$l"
 done
+if $work; then
+  # No --adopt: a file this PC already has as its own (monitors, bar layout, ...) stays, and the repo's is skipped.
+  # -R also clears links to files the repo no longer has (left behind by switching branches).
+  kept=() main_skip=() local_skip=()
+  while IFS= read -r -d "" f; do
+    [ -f "$HOME/$f" ] && [ ! "$HOME/$f" -ef "$DOTFILES/$f" ] || continue
+    kept+=("$f")
+    re="^$(sed 's/[][\\.^$*+?(){}|]/\\&/g' <<<"$f")\$"
+    case "$f" in
+      .local/*) local_skip+=("--ignore=${re/#^\\.local\//^}") ;;
+      *) main_skip+=("--ignore=$re") ;;
+    esac
+  done < <(git ls-files -z)
+  stow -R "${main_skip[@]}" .
+  stow -R -d "$DOTFILES/.local" -t "$HOME/.local" "${local_skip[@]}" .
+  chmod +x "$DOTFILES"/.local/bin/*
+else
 stow . --adopt
 # .local is stowed separately (rooted at .local/, .stowrc ignores it in the
 # main pass) so stow never sees the top-level bin/ package while placing
@@ -54,11 +84,58 @@ if [ -d "$DOTFILES/.local" ]; then
   # the repo's scripts, not ~/.local/bin/* (other installers drop links there, e.g. superwhisper -> /usr/bin)
   chmod +x "$DOTFILES"/.local/bin/*
 fi
+fi
+adopted=$(comm -13 <(sort <<<"$before") <(changed | sort) | cut -d' ' -f2-)
+
+finish() {
+  if $work && ((${#kept[@]})); then
+    echo
+    echo "==> kept this PC's own files (the repo's versions are not linked):"
+    printf '  %s\n' "${kept[@]}"
+  fi
+  if [ -n "$adopted" ]; then
+    echo
+    echo "==> stow pulled these existing files into $DOTFILES (yours replaced the repo's, see git diff):"
+    sed 's/^/  /' <<<"$adopted"
+    echo "  keep the repo's: git -C $DOTFILES checkout --$(while read -r f; do printf ' %q' "$f"; done <<<"$adopted")"
+  fi
+  if ((${#later[@]})); then
+    echo
+    echo "==> left for you:"
+    printf '  - %s\n' "${later[@]}"
+  fi
+  echo "Done."
+}
+
+echo "==> apps the keybindings launch (.config/hypr/bindings.lua)"
+# keepassxc SUPER+SHIFT+/, wiremix SUPER+CTRL+A
+# qt5-wayland: KeePassXC is Qt5, and without it falls back to XWayland: unscaled on a HiDPI panel, and class
+# KeePassXC instead of org.keepassxc.KeePassXC (misses the scratchpad rule)
+sudo pacman -S --needed --noconfirm keepassxc qt5-wayland wiremix
+
+echo "==> dolphin as file manager (hypr binds in .config/hypr/bindings.lua)"
+sudo pacman -S --needed --noconfirm dolphin
+xdg-mime default org.kde.dolphin.desktop inode/directory
+# dolphin defaults to konsole for Terminal=true apps (nvim.desktop etc.)
+kwriteconfig6 --file kdeglobals --group General --key TerminalApplication xdg-terminal-exec
+kwriteconfig6 --file kdeglobals --group General --key TerminalService foot.desktop
+# no "execute this file?" prompt (run scripts); KDE sounds muted via stowed .config/plasma_workspace.notifyrc
+kwriteconfig6 --file kiorc --group "Executable scripts" --key behaviourOnLaunch execute
+# archives open as browsable folders in dolphin (bin/dolphin-archive); KDE file picker via portal
+sudo pacman -S --needed --noconfirm kio-extras xdg-desktop-portal-kde
+for m in $(sed -n 's/^MimeType=//p' "$DOTFILES/.local/share/applications/dolphin-archive.desktop" | tr ';' ' '); do
+  xdg-mime default dolphin-archive.desktop "$m"
+done
+
+if $work; then
+  finish
+  exit 0
+fi
 
 # Frame-cap Vulkan layer (bin/fps-cap.sh); built here, the .so is gitignored
 sudo pacman -S --needed --noconfirm vulkan-headers mangohud
 cc -O2 -shared -fPIC -fvisibility=hidden -o "$DOTFILES/.local/share/fps-cap/libfpscap.so" "$DOTFILES/.local/share/fps-cap/fpscap.c"
-adopted=$(comm -13 <(sort <<<"$before") <(changed | sort) | cut -d' ' -f2-)
+
 omarchy theme install https://github.com/RyanAHayden/ryha-omarchy-theme
 
 echo "==> remove Omarchy's preinstalled web apps (first run only, so ones added later stay)"
@@ -89,11 +166,7 @@ else
   later+=("GitHub: gh auth login, then re-run ./setup.sh (sets git's credential helper)")
 fi
 
-echo "==> apps the keybindings launch (.config/hypr/bindings.lua)"
-# keepassxc SUPER+SHIFT+/, wiremix SUPER+CTRL+A (dolphin is with its config below)
-# qt5-wayland: KeePassXC is Qt5, and without it falls back to XWayland: unscaled on a HiDPI panel, and class
-# KeePassXC instead of org.keepassxc.KeePassXC (misses the scratchpad rule)
-sudo pacman -S --needed --noconfirm keepassxc qt5-wayland wiremix
+echo "==> Discord, Spotify, Steam (.config/hypr/bindings.lua)"
 # Discord SUPER+SHIFT+C, Spotify SUPER+SHIFT+M: neither ships an ARM Linux client, so web apps there
 # (the bindings and scratchpad rules match either window)
 if omarchy-hw-x86; then
@@ -152,20 +225,6 @@ if [ "$STEAM" = y ]; then
   ~/steam/setup.sh
 fi
 
-echo "==> dolphin as file manager (hypr binds in .config/hypr/bindings.lua)"
-sudo pacman -S --needed --noconfirm dolphin
-xdg-mime default org.kde.dolphin.desktop inode/directory
-# dolphin defaults to konsole for Terminal=true apps (nvim.desktop etc.)
-kwriteconfig6 --file kdeglobals --group General --key TerminalApplication xdg-terminal-exec
-kwriteconfig6 --file kdeglobals --group General --key TerminalService foot.desktop
-# no "execute this file?" prompt (run scripts); KDE sounds muted via stowed .config/plasma_workspace.notifyrc
-kwriteconfig6 --file kiorc --group "Executable scripts" --key behaviourOnLaunch execute
-# archives open as browsable folders in dolphin (bin/dolphin-archive); KDE file picker via portal
-sudo pacman -S --needed --noconfirm kio-extras xdg-desktop-portal-kde
-for m in $(sed -n 's/^MimeType=//p' "$DOTFILES/.local/share/applications/dolphin-archive.desktop" | tr ';' ' '); do
-  xdg-mime default dolphin-archive.desktop "$m"
-done
-
 echo "==> no window titlebars (Omarchy 4.6 adds buttons to every floating window; it skips them when the plugin is missing)"
 if pacman -Q omarchy-hyprland-titlebars &>/dev/null; then
   sudo pacman -Rns --noconfirm omarchy-hyprland-titlebars
@@ -215,15 +274,4 @@ echo "==> reserve Sunshine ports from ephemeral range (avoids bind EADDRINUSE cr
 sudo install -Dm644 "$DOTFILES/etc/sysctl.d/90-sunshine-ports.conf" /etc/sysctl.d/90-sunshine-ports.conf
 sudo sysctl -p /etc/sysctl.d/90-sunshine-ports.conf
 
-if [ -n "$adopted" ]; then
-  echo
-  echo "==> stow pulled these existing files into $DOTFILES (yours replaced the repo's, see git diff):"
-  sed 's/^/  /' <<<"$adopted"
-  echo "  keep the repo's: git -C $DOTFILES checkout --$(while read -r f; do printf ' %q' "$f"; done <<<"$adopted")"
-fi
-if ((${#later[@]})); then
-  echo
-  echo "==> left for you:"
-  printf '  - %s\n' "${later[@]}"
-fi
-echo "Done."
+finish
