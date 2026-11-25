@@ -16,6 +16,8 @@
 #
 # DURATION accepts systemd time spans: 30min, 1h, 2h30min, 300s, ...
 # Reserved first-arg words: run, resume, enable, status, revoke, indicator, help, --help, -h.
+#
+# CLDS_LAUNCHER runs another launcher under the same sudo lifecycle (cops sets it to cop).
 
 set -euo pipefail
 
@@ -163,6 +165,10 @@ cmd_run() {
     ) &
     RUN_KEEPALIVE_PID=$!
 
+    if [[ -n ${CLDS_LAUNCHER:-} ]]; then
+        "$CLDS_LAUNCHER" "$@"
+        return
+    fi
     trust_cwd
     claude --dangerously-skip-permissions "$@"
 }

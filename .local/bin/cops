@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+export CLDS_LAUNCHER=cop
+exec clds "$@"
