@@ -1,2 +1,3 @@
 .local/share/fps-cap/libfpscap.so
 __pycache__/
+*.pyc
