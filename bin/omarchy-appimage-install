@@ -1,0 +1,56 @@
+#!/bin/bash
+# Install an AppImage: move it to ~/Applications, pull its icon + .desktop out,
+# and write a launcher entry (SUPER+SPACE). Remove via the launcher's remove action.
+# Usage: omarchy-appimage-install [file.AppImage] [name]
+set -e
+
+SRC="${1:-$(gum file --file "$HOME/Downloads")}"
+[[ -f $SRC ]] || { echo "No AppImage given/found: $SRC" >&2; exit 1; }
+
+mkdir -p "$HOME/Applications"
+DEST="$HOME/Applications/$(basename "$SRC")"
+[[ $(realpath "$SRC") == $(realpath -m "$DEST") ]] || mv -i "$SRC" "$DEST"
+chmod +x "$DEST"
+
+# Type-2 AppImages self-extract; the root holds the bundled .desktop and icon.
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+(cd "$TMP" && "$DEST" --appimage-extract '*.desktop' >/dev/null 2>&1 || true)
+INNER=$(find "$TMP/squashfs-root" -maxdepth 1 -name '*.desktop' 2>/dev/null | head -1)
+ICON_KEY=$( [[ -n $INNER ]] && sed -n 's/^Icon=//p' "$INNER" | head -1)
+(cd "$TMP" && "$DEST" --appimage-extract "${ICON_KEY:-*}.png" >/dev/null 2>&1 || true)
+(cd "$TMP" && "$DEST" --appimage-extract "${ICON_KEY:-*}.svg" >/dev/null 2>&1 || true)
+(cd "$TMP" && "$DEST" --appimage-extract .DirIcon >/dev/null 2>&1 || true)
+
+BASE=$(basename "$DEST"); BASE=${BASE%.*}
+NAME="${2:-$( [[ -n $INNER ]] && sed -n 's/^Name=//p' "$INNER" | head -1)}"
+NAME="${NAME:-${BASE%%-[0-9]*}}"
+ID=$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^[:alnum:]]\+/-/g; s/^-//; s/-$//')
+
+ICON=application-x-executable
+ICON_SRC=$(find "$TMP/squashfs-root" -maxdepth 1 \( -name '*.png' -o -name '*.svg' \) 2>/dev/null | head -1)
+[[ -z $ICON_SRC && -e $TMP/squashfs-root/.DirIcon ]] && ICON_SRC=$(realpath -e "$TMP/squashfs-root/.DirIcon" 2>/dev/null || true)
+if [[ -n $ICON_SRC && -f $ICON_SRC ]]; then
+  # ponytail: everything goes in 256x256 regardless of real size; the launcher scales it.
+  EXT=png; [[ $ICON_SRC == *.svg ]] && EXT=svg
+  ICON_DIR="$HOME/.local/share/icons/hicolor/256x256/apps"
+  mkdir -p "$ICON_DIR"
+  cp "$ICON_SRC" "$ICON_DIR/appimage-$ID.$EXT"
+  gtk-update-icon-cache "$HOME/.local/share/icons/hicolor" &>/dev/null || true
+  ICON="appimage-$ID"
+fi
+
+pick() { [[ -n $INNER ]] && grep -m1 "^$1=" "$INNER" || true; }
+DESKTOP="$HOME/.local/share/applications/appimage-$ID.desktop"
+{
+  echo "[Desktop Entry]"
+  echo "Type=Application"
+  echo "Name=$NAME"
+  echo "Exec=\"$DEST\" %U"
+  echo "Icon=$ICON"
+  echo "Terminal=false"
+  pick Comment; pick Categories; pick StartupWMClass; pick MimeType
+} >"$DESKTOP"
+update-desktop-database "$HOME/.local/share/applications" &>/dev/null || true
+
+echo "Installed $NAME -> $DEST (launcher: SUPER+SPACE)"
