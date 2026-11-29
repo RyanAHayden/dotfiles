@@ -1,0 +1,55 @@
+#!/bin/bash
+# Zenity GUI for the Ventoy stick: add/remove ISOs directly, download/update via ventoyu in a terminal.
+# ponytail: ventoyu is interactive, so its actions run in a terminal instead of being re-implemented here.
+title="ISO Manager"
+
+mnt() { lsblk -no MOUNTPOINT /dev/disk/by-label/Ventoy 2>/dev/null | head -1; }
+
+term() { # run a ventoyu command in a terminal, keep it open until Enter
+  xdg-terminal-exec bash -c "ventoyu -l $* 2>&1 | grep -v -e SyntaxWarning -e 'characters =' -e '| | / /'; read -rp 'Press Enter to close'"
+}
+
+while true; do
+  if [ ! -e /dev/disk/by-label/Ventoy ]; then
+    zenity --question --title "$title" --text "No Ventoy stick found. Plug it in, then retry." \
+      --ok-label Retry --cancel-label Quit || exit 0
+    continue
+  fi
+  if [ -z "$(mnt)" ]; then
+    udisksctl mount -b /dev/disk/by-label/Ventoy >/dev/null ||
+      { zenity --error --title "$title" --text "Could not mount the Ventoy stick."; exit 1; }
+  fi
+  m=$(mnt)
+
+  choice=$(zenity --list --title "$title" --text "Ventoy stick: $m   ($(df -h --output=avail "$m" | tail -1 | tr -d ' ') free)" \
+    --column Action --width 420 --height 340 \
+    "Add ISO files…" "Remove ISOs…" "Open stick in file manager" \
+    "Check for updates" "Update all ISOs" "Download a new distro…") || exit 0
+
+  case $choice in
+    "Add ISO files…")
+      files=$(zenity --file-selection --multiple --separator=$'\n' --title "Choose ISOs" \
+        --file-filter "Disk images | *.iso *.img *.wim *.vhd *.vhdx *.efi" --filename "$HOME/Downloads/") || continue
+      # ponytail: no per-file progress; pulsate until copy+sync finishes
+      if (while IFS= read -r f; do cp -- "$f" "$m/" || exit 1; done <<<"$files"; sync) |
+        zenity --progress --pulsate --auto-close --no-cancel --title "$title" --text "Copying to stick…" &&
+        [ "${PIPESTATUS[0]}" -eq 0 ]; then
+        zenity --info --title "$title" --text "Copied."
+      else
+        zenity --error --title "$title" --text "Copy failed (stick full?)."
+      fi ;;
+    "Remove ISOs…")
+      mapfile -t isos < <(cd "$m" && find . -type f \( -iname '*.iso' -o -iname '*.img' -o -iname '*.wim' -o -iname '*.vhd*' -o -iname '*.efi' \) -printf '%P\n' | sort)
+      [ ${#isos[@]} -eq 0 ] && { zenity --info --title "$title" --text "No ISOs on the stick."; continue; }
+      sel=$(for i in "${isos[@]}"; do printf 'FALSE\n%s\n' "$i"; done |
+        zenity --list --checklist --title "$title" --text "Remove which?" --column "" --column ISO \
+          --separator=$'\n' --width 520 --height 400) || continue
+      [ -z "$sel" ] && continue
+      zenity --question --title "$title" --text "Delete these?\n\n$sel" || continue
+      while IFS= read -r f; do rm -f -- "$m/$f"; done <<<"$sel"; sync ;;
+    "Open stick in file manager") xdg-open "$m" & ;;
+    "Check for updates") term check-update ;;
+    "Update all ISOs") term update --all ;;
+    "Download a new distro…") term install -m ;;
+  esac
+done

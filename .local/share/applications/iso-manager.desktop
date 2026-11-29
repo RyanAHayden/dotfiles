@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=ISO Manager
+Comment=Add, remove and update ISOs on the Ventoy stick
+Icon=media-removable
+Exec=iso-manager
+Terminal=false
