@@ -1,0 +1,4 @@
+#!/bin/sh
+# Update all ISOs on the plugged-in Ventoy stick (ventoyu, installed via pipx).
+# ponytail: thin wrapper; pass args to target one drive, e.g. iso-update --device sdb1
+ventoyu -l "$@" update --all 2>/dev/null
