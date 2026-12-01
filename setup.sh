@@ -198,6 +198,18 @@ if [ ! -f ~/.local/lib/libextest64.so ]; then
   rm -rf "$tmp"
 fi
 
+echo "==> Millennium (Steam client themes; config + active theme = stowed .config/millennium, a folded dir symlink"
+echo "    because Millennium saves via tmp+rename, which would replace a per-file link)"
+# AUR's postinstall links Steam's ubuntu12_64/steamrt64 libXtst.so.6 to Millennium's bootstrap; a Steam update can drop
+# those links, so reinstall (yay -S millennium) if themes vanish. Steam must have run once so ~/.local/share/Steam exists.
+yay -S --needed --noconfirm --answerclean None --answerdiff None millennium
+themes=~/.local/share/Steam/millennium/themes
+mkdir -p "$themes"
+# ponytail: same list in ~/repos/deck-config/millennium.sh; Millennium updates the clones itself
+for repo in SaiyajinK/Minimal-Dark-for-Steam OHHIM/Steam360-Blades; do
+  [ -d "$themes/${repo#*/}" ] || git clone -q --depth 1 "https://github.com/$repo" "$themes/${repo#*/}"
+done
+
 echo "==> reserve Sunshine ports from ephemeral range (avoids bind EADDRINUSE crash loop)"
 sudo install -Dm644 "$DOTFILES/etc/sysctl.d/90-sunshine-ports.conf" /etc/sysctl.d/90-sunshine-ports.conf
 sudo sysctl -p /etc/sysctl.d/90-sunshine-ports.conf
