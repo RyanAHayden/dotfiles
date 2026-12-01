@@ -2,7 +2,7 @@
 # Sunshine prep-cmd: stream a headless output sized to the Moonlight client instead of DP-1, so a 16:10 Mac
 # fills edge to edge. Usage: stream-display start|stop. start reads SUNSHINE_CLIENT_WIDTH/HEIGHT/FPS.
 # DP-1 is turned off meanwhile so every workspace moves onto the stream; stop (also run when Sunshine starts,
-# in case a session died without its undo) turns it back on and the workspaces return.
+# in case a session died without its undo, and on client disconnect via watch) turns it back on and the workspaces return.
 export HYPRLAND_INSTANCE_SIGNATURE=${HYPRLAND_INSTANCE_SIGNATURE:-$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1)}
 name=STREAM
 
@@ -13,6 +13,14 @@ case "$1" in
     # scale 1.6 = about the Mac's own default looks-like size on a 2560x1600 stream
     hyprctl eval "hl.monitor({ output = \"$name\", mode = \"${w}x${h}@${fps}\", position = \"auto\", scale = 1.6 })" >/dev/null
     hyprctl eval "hl.monitor({ output = \"DP-1\", disabled = true })" >/dev/null
+    # Sunshine runs undo only when the app is quit; a plain Moonlight disconnect leaves DP-1 off. Watch for it.
+    pkill -f "stream-display watch"
+    setsid "$0" watch </dev/null >/dev/null 2>&1 &
+    ;;
+  watch)
+    # ponytail: tail lingers until the log's next line (SIGPIPE); harmless
+    tail -n0 -F "$HOME/.config/sunshine/sunshine.log" | grep -q -m1 'CLIENT DISCONNECTED'
+    exec "$0" stop
     ;;
   stop)
     hyprctl eval "hl.config({ cursor = { invisible = false } })" >/dev/null
@@ -21,6 +29,7 @@ case "$1" in
     hyprctl reload >/dev/null
     sleep 1
     hyprctl output remove "$name" >/dev/null
+    hyprctl dispatch 'hl.dsp.dpms({ action = "on" })' >/dev/null
     ;;
   *) echo "usage: stream-display start|stop" >&2; exit 1 ;;
 esac
