@@ -67,11 +67,5 @@
     "when": "! omarchy-hw-laptop",
     "checked": "systemctl is-active -q pin-monitors",
     "action": "~/bin/pin-monitors-toggle"
-  },
-  "learn.steam-controller": {
-    "icon": "󰊴",
-    "label": "Steam Controller",
-    "description": "Steam Controller buttons, chords and mode swap",
-    "action": "~/bin/steam-controller-hints"
   }
 }
