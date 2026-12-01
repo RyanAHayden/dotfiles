@@ -2,34 +2,51 @@
 # Sunshine prep-cmd: stream a headless output sized to the Moonlight client instead of DP-1, so a 16:10 Mac
 # fills edge to edge. Usage: stream-display start|stop. start reads SUNSHINE_CLIENT_WIDTH/HEIGHT/FPS.
 # DP-1 is turned off meanwhile so every workspace moves onto the stream; stop (also run when Sunshine starts,
-# in case a session died without its undo, and on client disconnect via watch) turns it back on and the workspaces return.
+# in case a session died without its undo) turns it back on and the workspaces return.
+# Sunshine runs undo only on app quit, so start also spawns a watcher for the session: a Moonlight disconnect
+# hands the desktop back to DP-1 (zoom reset), a reconnect/resume brings the stream output (and zoom) back.
 export HYPRLAND_INSTANCE_SIGNATURE=${HYPRLAND_INSTANCE_SIGNATURE:-$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1)}
 name=STREAM
+log=$HOME/.config/sunshine/sunshine.log
+
+stream_on() {
+  # ponytail: a resume reuses the size of the client that launched the app; another client gets that size too
+  w=${SUNSHINE_CLIENT_WIDTH:-2560} h=${SUNSHINE_CLIENT_HEIGHT:-1600} fps=${SUNSHINE_CLIENT_FPS:-60}
+  hyprctl monitors all | grep -q "^Monitor $name " || hyprctl output create headless "$name" >/dev/null
+  # scale 1.6 = about the Mac's own default looks-like size on a 2560x1600 stream
+  hyprctl eval "hl.monitor({ output = \"$name\", mode = \"${w}x${h}@${fps}\", position = \"auto\", scale = 1.6 })" >/dev/null
+  hyprctl eval "hl.monitor({ output = \"DP-1\", disabled = true })" >/dev/null
+}
+
+stream_off() {
+  hyprctl eval "hl.config({ cursor = { invisible = false } })" >/dev/null
+  hyprctl monitors all | grep -q "^Monitor $name " || return 0
+  # reload re-applies monitors.lua, which turns DP-1 back on at its usual scale
+  hyprctl reload >/dev/null
+  sleep 1
+  hyprctl output remove "$name" >/dev/null
+  hyprctl dispatch 'hl.dsp.dpms({ action = "on" })' >/dev/null
+}
+
+zoom() { hyprctl getoption cursor:zoom_factor | awk 'NR==1{print $2}'; }
 
 case "$1" in
   start)
-    w=${SUNSHINE_CLIENT_WIDTH:-2560} h=${SUNSHINE_CLIENT_HEIGHT:-1600} fps=${SUNSHINE_CLIENT_FPS:-60}
-    hyprctl monitors all | grep -q "^Monitor $name " || hyprctl output create headless "$name" >/dev/null
-    # scale 1.6 = about the Mac's own default looks-like size on a 2560x1600 stream
-    hyprctl eval "hl.monitor({ output = \"$name\", mode = \"${w}x${h}@${fps}\", position = \"auto\", scale = 1.6 })" >/dev/null
-    hyprctl eval "hl.monitor({ output = \"DP-1\", disabled = true })" >/dev/null
-    # Sunshine runs undo only when the app is quit; a plain Moonlight disconnect leaves DP-1 off. Watch for it.
-    pkill -f "stream-display watch"
+    stream_on
+    pkill -f "^/bin/bash .*stream-display watch$"
     setsid "$0" watch </dev/null >/dev/null 2>&1 &
     ;;
   watch)
-    # ponytail: tail lingers until the log's next line (SIGPIPE); harmless
-    tail -n0 -F "$HOME/.config/sunshine/sunshine.log" | grep -q -m1 'CLIENT DISCONNECTED'
-    exec "$0" stop
+    # ponytail: tail lingers until the log's next line after we exit (SIGPIPE); harmless
+    tail -n0 -F "$log" | while read -r line; do
+      case "$line" in
+        *"CLIENT DISCONNECTED"*) z=$(zoom); "$HOME/bin/zoom" reset; stream_off ;;
+        *"CLIENT CONNECTED"*) stream_on; [ -n "$z" ] && "$HOME/bin/zoom" "$z" ;;
+        # app quit (undo runs stop itself) or a new app launched (its start spawns a fresh watcher)
+        *"Executing Undo Cmd"* | *"Executing Do Cmd"*) exit 0 ;;
+      esac
+    done
     ;;
-  stop)
-    hyprctl eval "hl.config({ cursor = { invisible = false } })" >/dev/null
-    hyprctl monitors all | grep -q "^Monitor $name " || exit 0
-    # reload re-applies monitors.lua, which turns DP-1 back on at its usual scale
-    hyprctl reload >/dev/null
-    sleep 1
-    hyprctl output remove "$name" >/dev/null
-    hyprctl dispatch 'hl.dsp.dpms({ action = "on" })' >/dev/null
-    ;;
+  stop) stream_off ;;
   *) echo "usage: stream-display start|stop" >&2; exit 1 ;;
 esac
