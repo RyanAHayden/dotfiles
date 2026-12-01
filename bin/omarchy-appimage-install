@@ -12,24 +12,37 @@ DEST="$HOME/Applications/$(basename "$SRC")"
 [[ $(realpath "$SRC") == $(realpath -m "$DEST") ]] || mv -i "$SRC" "$DEST"
 chmod +x "$DEST"
 
-# Type-2 AppImages self-extract; the root holds the bundled .desktop and icon.
+# Type-2 AppImages self-extract; the root holds the bundled .desktop and icon,
+# often as symlinks into usr/ (Tauri, linuxdeploy), so extract link targets too.
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-(cd "$TMP" && "$DEST" --appimage-extract '*.desktop' >/dev/null 2>&1 || true)
-INNER=$(find "$TMP/squashfs-root" -maxdepth 1 -name '*.desktop' 2>/dev/null | head -1)
+R="$TMP/squashfs-root"
+x() { (cd "$TMP" && "$DEST" --appimage-extract "$1" >/dev/null 2>&1) || true; }
+follow() { # print a regular file for root entry $1, extracting symlink targets
+  local f=$1 t
+  for _ in 1 2 3 4; do
+    [[ -L $f ]] || break
+    t=$(readlink "$f"); [[ $t == /* ]] && return
+    t=$(realpath -m --relative-to="$R" "$(dirname "$f")/$t")
+    x "$t"; f="$R/$t"
+  done
+  [[ -f $f ]] && echo "$f"
+}
+x '*.desktop'
+INNER=$(follow "$(find "$R" -maxdepth 1 -name '*.desktop' 2>/dev/null | head -1)")
 ICON_KEY=$( [[ -n $INNER ]] && sed -n 's/^Icon=//p' "$INNER" | head -1)
-(cd "$TMP" && "$DEST" --appimage-extract "${ICON_KEY:-*}.png" >/dev/null 2>&1 || true)
-(cd "$TMP" && "$DEST" --appimage-extract "${ICON_KEY:-*}.svg" >/dev/null 2>&1 || true)
-(cd "$TMP" && "$DEST" --appimage-extract .DirIcon >/dev/null 2>&1 || true)
+x "${ICON_KEY:-*}.png"; x "${ICON_KEY:-*}.svg"; x .DirIcon
 
 BASE=$(basename "$DEST"); BASE=${BASE%.*}
 NAME="${2:-$( [[ -n $INNER ]] && sed -n 's/^Name=//p' "$INNER" | head -1)}"
-NAME="${NAME:-${BASE%%-[0-9]*}}"
+NAME="${NAME:-${BASE%%[-_][0-9]*}}"
 ID=$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^[:alnum:]]\+/-/g; s/^-//; s/-$//')
 
 ICON=application-x-executable
-ICON_SRC=$(find "$TMP/squashfs-root" -maxdepth 1 \( -name '*.png' -o -name '*.svg' \) 2>/dev/null | head -1)
-[[ -z $ICON_SRC && -e $TMP/squashfs-root/.DirIcon ]] && ICON_SRC=$(realpath -e "$TMP/squashfs-root/.DirIcon" 2>/dev/null || true)
+ICON_SRC=""
+for f in $(find "$R" -maxdepth 1 \( -name '*.png' -o -name '*.svg' \) 2>/dev/null) "$R/.DirIcon"; do
+  [[ -e $f || -L $f ]] && ICON_SRC=$(follow "$f") && [[ -n $ICON_SRC ]] && break
+done
 if [[ -n $ICON_SRC && -f $ICON_SRC ]]; then
   # ponytail: everything goes in 256x256 regardless of real size; the launcher scales it.
   EXT=png; [[ $ICON_SRC == *.svg ]] && EXT=svg
