@@ -1,0 +1,32 @@
+#!/bin/bash
+# Steam Controller cheat sheet for the Omarchy menu (Learn → Steam Controller).
+# ponytail: static list, chords as Steam Input uses them on the Deck; hold STEAM on the pad to see the real list and fix lines here.
+# Edit freely: one "COMBO → what it does" per line.
+
+records=$(cat <<'LIST'
+STEAM                            → Open Steam / focus Steam window
+HOLD STEAM                       → Show chord overlay (the authoritative list)
+HOLD ☰ MENU (~3s)                → Swap desktop (mouse) ↔ gamepad mode
+STEAM + X                        → On-screen keyboard
+STEAM + R1                       → Screenshot
+STEAM + R2                       → Left mouse click
+STEAM + L2                       → Right mouse click
+STEAM + RIGHT STICK / PAD        → Move mouse
+STEAM + LEFT STICK               → Scroll
+STEAM + D-PAD RIGHT              → Enter
+STEAM + D-PAD DOWN               → Tab
+STEAM + D-PAD LEFT               → Escape
+HOLD STEAM + B                   → Force quit current game
+STEAM → POWER → EXIT BIG PICTURE → Back to desktop from Big Picture
+SETTINGS                         → Steam → Settings → Controller → Desktop Layout (rebind desktop controls)
+SETTINGS                         → Steam → Settings → Controller → "Guide Button Focuses Steam"
+CLI                              → steam steam://open/bigpicture  (open Big Picture without the pad)
+NOTE                             → Steam must be running for any of this (Steam Input)
+LIST
+)
+
+[[ $1 == --print || $1 == -p ]] && { printf '%s\n' "$records"; exit 0; }
+
+h=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused) | .height')
+[[ $h =~ ^[0-9]+$ ]] || h=900
+printf '%s\n' "$records" | omarchy-menu-select "Steam Controller" -- --width 900 --height $((h * 40 / 100)) >/dev/null || true
