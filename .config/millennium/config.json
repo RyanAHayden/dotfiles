@@ -23,7 +23,7 @@
     "showUpdateNotifications": true
   },
   "themes": {
-    "activeTheme": "Steam360-Blades",
+    "activeTheme": "Minimal-Dark-for-Steam",
     "allowedScripts": true,
     "allowedStyles": true,
     "conditions": {
@@ -171,12 +171,6 @@
         "Vanilla topbar style :": "Minimal Dark",
         "Windows 10 corner fix :": "no",
         "Windows corner fix :": "yes"
-      },
-      "Steam360-Blades": {
-        "Animated background": "Off",
-        "Background": "Light",
-        "Games blade": "All games",
-        "Steam Settings window": "Docked"
       }
     }
   }

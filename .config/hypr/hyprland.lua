@@ -88,16 +88,37 @@ hl.on("window.active", function(w)
 	if w and w.pid then hl.exec_cmd("~/bin/fps-cap.sh focus " .. w.pid) end
 end)
 
+-- Steam Big Picture stays fullscreen. Steam windows float, so a game launched from it would open behind;
+-- a non-Steam window opening over it takes the fullscreen instead, and hands it back when it closes.
+local function is_big_picture(w)
+	return w and w.class == "steam" and w.title == "Steam Big Picture Mode"
+end
+local function fullscreen_later(address) -- Steam undoes a fullscreen set right at map, so wait a beat
+	hl.timer(function()
+		hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "set", window = "address:" .. address }))
+	end, { timeout = 500, type = "oneshot" })
+end
+local over_big_picture = {} -- game address -> Big Picture address
+
 hl.on("window.open", function(w)
-	-- Big Picture: a fullscreen window rule gets undone by Steam right after map, so set it a beat later
-	if w.class == "steam" and w.title == "Steam Big Picture Mode" then
-		local target = "address:" .. w.address
-		hl.timer(function()
-			hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "set", window = target }))
-		end, { timeout = 500, type = "oneshot" })
+	if is_big_picture(w) then
+		fullscreen_later(w.address)
+	elseif w.class ~= "steam" and w.workspace and is_big_picture(w.workspace.fullscreen_window) then
+		over_big_picture[w.address] = w.workspace.fullscreen_window.address
+		fullscreen_later(w.address)
 	end
 	if w.title == "Hot Shots Tennis (shot)" then
 		hl.dispatch(hl.dsp.window.alter_zorder({ mode = "bottom", window = "address:" .. w.address }))
+	end
+end)
+
+hl.on("window.close", function(w)
+	local bp = w and over_big_picture[w.address]
+	if not bp then return end
+	over_big_picture[w.address] = nil
+	if hl.get_window("address:" .. bp) then
+		hl.dispatch(hl.dsp.focus({ window = "address:" .. bp }))
+		fullscreen_later(bp)
 	end
 end)
 
