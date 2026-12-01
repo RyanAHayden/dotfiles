@@ -205,7 +205,7 @@ echo "    because Millennium saves via tmp+rename, which would replace a per-fil
 yay -S --needed --noconfirm --answerclean None --answerdiff None millennium
 themes=~/.local/share/Steam/millennium/themes
 mkdir -p "$themes"
-# ponytail: same list in ~/repos/deck-config/millennium.sh; Millennium updates the clones itself
+# Millennium updates the clones itself
 for repo in SaiyajinK/Minimal-Dark-for-Steam; do
   [ -d "$themes/${repo#*/}" ] || git clone -q --depth 1 "https://github.com/$repo" "$themes/${repo#*/}"
 done
