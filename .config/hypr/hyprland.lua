@@ -42,6 +42,7 @@ require("default.hypr.toggles")
 -- Override Steam's own minimum window size so it can be resized smaller
 -- than its built-in floor.
 o.window({ class = "steam" }, { min_size = { 100, 100 } })
+o.window({ class = "steam", title = "^Steam Big Picture Mode$" }, { fullscreen = true })
 -- Steam's UI scale = GDK_SCALE (1 or 2 by LG dual mode) x its own Settings > Interface scale, and
 -- it ignores STEAM_FORCE_DESKTOPUI_SCALING. So every launcher pins GDK_SCALE=1 via ~/.local/bin/steam-launch
 -- (also preloads extest for the controller cursor): the SUPER+SHIFT+G bind and
