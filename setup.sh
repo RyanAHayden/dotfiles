@@ -91,7 +91,7 @@ command -v steam >/dev/null || omarchy install gaming steam
 echo "==> Syncthing (Arch's user unit: starts at login, no browser page)"
 # an old dotfiles override (removed) bound it to a mount that never exists, so it never ran; drop its stow link
 [ -L ~/.config/systemd/user/syncthing.service ] && [ ! -e ~/.config/systemd/user/syncthing.service ] && rm ~/.config/systemd/user/syncthing.service
-sudo pacman -S --needed --noconfirm syncthing
+command -v syncthing >/dev/null || sudo pacman -S --needed --noconfirm syncthing # skip if syncthing-bin (AUR) already provides it
 systemctl --user daemon-reload
 systemctl --user enable --now syncthing.service
 
