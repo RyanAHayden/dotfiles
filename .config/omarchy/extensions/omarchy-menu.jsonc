@@ -52,6 +52,13 @@
     "checked": "[ \"$(cat /sys/bus/pci/devices/0000:03:00.0/power_dpm_force_performance_level)\" = high ]",
     "action": "~/bin/toggle-gpu-high.sh"
   },
+  "trigger.toggle.wifi": {
+    "icon": "󰖩",
+    "label": "Wifi",
+    "description": "Load or unload the wifi driver (off at boot; unloaded before suspend/shutdown)",
+    "checked": "lsmod | grep -q '^mt7921e '",
+    "action": "~/bin/wifi-toggle"
+  },
   "system.windows": {
     "icon": "",
     "label": "Reboot to Windows",
