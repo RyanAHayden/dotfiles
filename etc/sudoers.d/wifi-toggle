@@ -1,0 +1,1 @@
+%wheel ALL=(root) NOPASSWD: /usr/bin/modprobe mt7921e, /usr/bin/modprobe -r mt7921e

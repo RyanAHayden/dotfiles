@@ -187,8 +187,13 @@ yay -S --needed --noconfirm --answerclean None --answerdiff None xpadneo-dkms
 sudo install -Dm644 "$DOTFILES/etc/modprobe.d/xpadneo.conf" /etc/modprobe.d/xpadneo.conf
 sudo install -Dm644 "$DOTFILES/etc/udev/rules.d/99-gulikit-no-ff.rules" /etc/udev/rules.d/99-gulikit-no-ff.rules
 
-echo "==> Disable MT7922 wifi driver (wedges, hangs shutdown/suspend; desktop uses ethernet)"
-sudo install -Dm644 "$DOTFILES/etc/modprobe.d/no-wifi.conf" /etc/modprobe.d/no-wifi.conf
+echo "==> MT7922 wifi: unload before suspend/shutdown (a wedged card blocks both); toggle with bin/wifi-toggle"
+sudo install -Dm755 "$DOTFILES/etc/system-sleep/mt7921e-unload" /usr/lib/systemd/system-sleep/mt7921e-unload
+sudo install -Dm755 "$DOTFILES/etc/system-sleep/mt7921e-unload" /usr/lib/systemd/system-shutdown/mt7921e-unload
+sudo install -m 440 -o root -g root "$DOTFILES/etc/sudoers.d/wifi-toggle" /etc/sudoers.d/wifi-toggle
+if ! omarchy-hw-laptop; then # desktop is on ethernet: don't load wifi at boot
+  sudo install -Dm644 "$DOTFILES/etc/modprobe.d/no-wifi.conf" /etc/modprobe.d/no-wifi.conf
+fi
 
 echo "==> extest (Steam Controller cursor on Hyprland, preloaded by .local/bin/steam-launch)"
 # x86_64 build: the Steam client is 64-bit, and AUR lib32-extest is 32-bit only; the repo pins i686 in .cargo/config.toml

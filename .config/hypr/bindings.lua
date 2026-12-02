@@ -84,6 +84,9 @@ o.bind("SUPER + CTRL + A", "Audio (wiremix)", "uwsm-app -- xdg-terminal-exec --a
 -- Laptop keys (keyd): Caps -> Ctrl, Fn + hjkl -> arrows. setup.sh turns it on once on laptops, off on the desktop; ~/bin/laptop-keys
 o.bind("SUPER + CTRL + ALT + K", "Toggle laptop keys: Caps as Ctrl and Fn+hjkl as arrows", "~/bin/laptop-keys toggle")
 
+-- Wifi driver on/off (not loaded at boot on the desktop; unloaded before suspend/shutdown); ~/bin/wifi-toggle
+o.bind("SUPER + CTRL + ALT + N", "Toggle wifi", "~/bin/wifi-toggle")
+
 -- MacBook F4/F5 = keyboard backlight down/up (laptop mode). Asahi's hid_apple sends them as Spotlight (XF86Search)
 -- and dictation (XF86AudioMicMute, Omarchy's mic mute); Fn+F4/F5 still give plain F4/F5.
 if require("hypr.laptop") then

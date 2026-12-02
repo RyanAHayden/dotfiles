@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Loads/unloads the MT7922 wifi driver (mt7921e). It isn't loaded at boot on the desktop
+# (etc/modprobe.d/no-wifi.conf), and etc/system-sleep/mt7921e-unload drops it before
+# suspend/shutdown so a wedged card can't block either. Passwordless via /etc/sudoers.d/wifi-toggle.
+if lsmod | grep -q '^mt7921e '; then
+	sudo -n /usr/bin/modprobe -r mt7921e && omarchy-notification-send -u low "Wifi off" && exit
+else
+	sudo -n /usr/bin/modprobe mt7921e && omarchy-notification-send -u low "Wifi on" && exit
+fi
+omarchy-notification-send -u critical "Wifi toggle failed" "Run setup.sh to install /etc/sudoers.d/wifi-toggle"
+exit 1
