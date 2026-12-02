@@ -187,6 +187,9 @@ yay -S --needed --noconfirm --answerclean None --answerdiff None xpadneo-dkms
 sudo install -Dm644 "$DOTFILES/etc/modprobe.d/xpadneo.conf" /etc/modprobe.d/xpadneo.conf
 sudo install -Dm644 "$DOTFILES/etc/udev/rules.d/99-gulikit-no-ff.rules" /etc/udev/rules.d/99-gulikit-no-ff.rules
 
+echo "==> Disable MT7922 wifi driver (wedges, hangs shutdown/suspend; desktop uses ethernet)"
+sudo install -Dm644 "$DOTFILES/etc/modprobe.d/no-wifi.conf" /etc/modprobe.d/no-wifi.conf
+
 echo "==> extest (Steam Controller cursor on Hyprland, preloaded by .local/bin/steam-launch)"
 # x86_64 build: the Steam client is 64-bit, and AUR lib32-extest is 32-bit only; the repo pins i686 in .cargo/config.toml
 if [ ! -f ~/.local/lib/libextest64.so ]; then
