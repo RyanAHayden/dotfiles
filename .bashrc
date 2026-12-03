@@ -44,3 +44,6 @@ t() { tmux attach ${1:+-t "$1"} || tmux new -s "${1:-Work}"; }
 
 # Machine-specific stuff (SDK paths, installer PATH lines) lives here, untracked
 [ -f ~/.bashrc.local ] && . ~/.bashrc.local
+
+# Claude Code temp folders on disk, not the 16 GB /tmp tmpfs (filled it and broke every tool call)
+export CLAUDE_CODE_TMPDIR="$HOME/.cache/claude-tmp"
