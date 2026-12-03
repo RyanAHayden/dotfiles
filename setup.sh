@@ -152,6 +152,14 @@ omarchy plymouth set by theme ryha-omarchy
 # Only where Limine boots the machine: the M3 boots m1n1 -> U-Boot with no /boot/limine.conf, and the grep failing
 # there stopped setup (set -e) before everything below it
 if sudo test -f /boot/limine.conf; then
+  echo "==> kernel cmdline: kexec off (Fortnite's anti-cheat refuses to launch without it)"
+  # rebuild the UKI only when the file changed; before the theme step, in case limine-update rewrites the header
+  if ! cmp -s "$DOTFILES/etc/limine-entry-tool.d/99-kexec-disabled.conf" /etc/limine-entry-tool.d/99-kexec-disabled.conf; then
+    sudo install -Dm644 "$DOTFILES/etc/limine-entry-tool.d/99-kexec-disabled.conf" /etc/limine-entry-tool.d/99-kexec-disabled.conf
+    sudo limine-update
+    later+=("Reboot: kernel cmdline changed (kexec off)")
+  fi
+
   echo "==> limine boot menu theme"
   entries_line=$(sudo grep -n "^/" /boot/limine.conf | head -1 | cut -d: -f1)
   sudo bash -c "
