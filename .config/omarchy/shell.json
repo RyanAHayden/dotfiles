@@ -136,7 +136,7 @@
       "tray": []
     },
     "position": "top",
-    "transparent": false,
+    "transparent": true,
     "id": "ryha.bar"
   },
   "idle": {
