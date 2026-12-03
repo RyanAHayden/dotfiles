@@ -52,6 +52,14 @@
     "checked": "[ \"$(cat /sys/bus/pci/devices/0000:03:00.0/power_dpm_force_performance_level)\" = high ]",
     "action": "~/bin/toggle-gpu-high.sh"
   },
+  "trigger.toggle.wifi": {
+    "icon": "󰖩",
+    "label": "Wifi",
+    "description": "Load the wifi driver at boot (off on the desktop: wedged card hangs shutdown). Reboot to apply.",
+    "when": "! omarchy-hw-laptop",
+    "checked": "! grep -q '^blacklist mt7921e' /etc/modprobe.d/no-wifi.conf 2>/dev/null",
+    "action": "omarchy-launch-floating-terminal-with-presentation ~/bin/wifi-toggle"
+  },
   "system.windows": {
     "icon": "",
     "label": "Reboot to Windows",

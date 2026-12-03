@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Desktop wifi on/off across reboots. "Off" means the blacklist line in /etc/modprobe.d/no-wifi.conf
+# is active, so mt7921e never loads; "on" comments it out and keeps disable_aspm. See that file for why. Run from the Omarchy menu: Trigger > Toggle > Wifi.
+conf=/etc/modprobe.d/no-wifi.conf
+
+if grep -q "^blacklist mt7921e" "$conf" 2>/dev/null; then
+	gum style --border normal --padding "1 2" \
+		"Enable wifi (MT7922) at boot" "" \
+		"• Its firmware has wedged at idle before. A wedged card hangs shutdown" \
+		"  (hold the power button) and blocks suspend." \
+		"• Bluetooth works without it. You only need this away from ethernet."
+	echo
+	gum confirm --default=false "Enable wifi?" || exit 130
+	sudo sed -i "s/^blacklist mt7921e/#&/" "$conf" || exit 1
+	msg="Wifi will load after reboot."
+else
+	gum confirm "Disable wifi at boot?" || exit 130
+	sudo install -Dm644 "$HOME/dotfiles/etc/modprobe.d/no-wifi.conf" "$conf" || exit 1
+	msg="Wifi stays off after reboot."
+fi
+
+echo "$msg"
+gum confirm --default=false "Reboot now?" && omarchy system reboot
+exit 0

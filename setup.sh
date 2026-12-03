@@ -189,7 +189,8 @@ sudo install -Dm644 "$DOTFILES/etc/udev/rules.d/99-gulikit-no-ff.rules" /etc/ude
 
 if ! omarchy-hw-laptop; then
   echo "==> Don't load MT7922 wifi on the desktop (ethernet; wedged card hangs shutdown/suspend)"
-  sudo install -Dm644 "$DOTFILES/etc/modprobe.d/no-wifi.conf" /etc/modprobe.d/no-wifi.conf
+  # first install only, so the wifi toggle (bin/wifi-toggle) sticks
+  [ -e /etc/modprobe.d/no-wifi.conf ] || sudo install -Dm644 "$DOTFILES/etc/modprobe.d/no-wifi.conf" /etc/modprobe.d/no-wifi.conf
 fi
 
 echo "==> extest (Steam Controller cursor on Hyprland, preloaded by .local/bin/steam-launch)"
