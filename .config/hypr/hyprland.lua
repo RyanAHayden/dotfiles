@@ -97,6 +97,11 @@ local function fullscreen_later(address) -- Steam undoes a fullscreen set right 
 end
 local over_big_picture = {} -- game address -> Big Picture address
 
+-- PartyDeck --kwin runs in a nested KWin sized for the whole monitor; tiled, KWin shrinks to the tile and the UI and
+-- splitscreen games are squeezed into it. Fullscreen it the moment it opens, before PartyDeck starts inside: PartyDeck
+-- doesn't follow a later resize. (A fullscreen window rule doesn't take for it.)
+local function is_nested_kwin(w) return w.title and w.title:match("^KDE Wayland Compositor") end
+
 -- Plutonium (CoD T4/T5/T6 under Proton): its log console ("Plutonium r5369") opens over the game and steals
 -- focus, so the game ignores the controller. Park it on hidden special:plutonium and fullscreen the game
 -- window ("Plutonium T6 Zombies (r5369)"); the game cfg has r_fullscreen 2 (windowed fullscreen).
@@ -126,6 +131,9 @@ local function fix_plutonium_window_later(address, tries) -- titles are set late
 end
 
 hl.on("window.open", function(w)
+	if is_nested_kwin(w) then
+		hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "set", window = "address:" .. w.address }))
+	end
 	if w.class and w.class:match("^steam_app_") then fix_plutonium_window_later(w.address) end
 	if w.title and w.title:match(plutonium_console) then
 		return
