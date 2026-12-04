@@ -55,14 +55,14 @@ sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=0+7 /dev/nvme0n1p2
 sudo install -Dm755 ~/dotfiles/etc/initcpio/install/tpm2-cryptsetup /etc/initcpio/install/tpm2-cryptsetup
 sudo install -Dm755 ~/dotfiles/etc/initcpio/hooks/tpm2-cryptsetup /etc/initcpio/hooks/tpm2-cryptsetup
 
-# Add tpm2-cryptsetup right before encrypt in the HOOKS line that actually
-# wins on this system: /etc/mkinitcpio.conf.d/omarchy_hooks.conf (NOT the
-# HOOKS line in /etc/mkinitcpio.conf itself — that one is overridden, see
-# gotcha below). Compare against the copy of that file kept in this repo,
-# then either edit /etc/mkinitcpio.conf.d/omarchy_hooks.conf by hand or:
-sudo sed -i 's/ encrypt / tpm2-cryptsetup encrypt /' /etc/mkinitcpio.conf.d/omarchy_hooks.conf
+# Add tpm2-cryptsetup right before encrypt with a drop-in of its own (sorts
+# last, after Omarchy's HOOKS drop-ins). Don't edit omarchy_hooks.conf: a
+# local edit makes pacman park Omarchy's updates as .pacnew, and the stale
+# HOOKS line then names hooks Omarchy has since removed (btrfs-overlayfs,
+# 2026-12-04), so every initramfs build fails.
+sudo install -Dm644 ~/dotfiles/etc/mkinitcpio.conf.d/zz-tpm2-cryptsetup.conf /etc/mkinitcpio.conf.d/zz-tpm2-cryptsetup.conf
 
-sudo mkinitcpio -P
+sudo omarchy-boot-rebuild   # systemd-boot + Secure Boot; mkinitcpio -P on the old Limine setup
 ```
 
 Reboot. It should go straight to the login screen with no LUKS prompt at
@@ -100,13 +100,12 @@ TPM busy, etc.), `encrypt` runs exactly as before and you type the
 passphrase like normal.
 
 **The HOOKS line that matters isn't in `/etc/mkinitcpio.conf`.**
-`/etc/mkinitcpio.conf.d/omarchy_hooks.conf` does a full `HOOKS=(...)`
-reassignment and, as a drop-in, loads *after* the base config — silently
-winning. Editing `/etc/mkinitcpio.conf`'s `HOOKS=` line directly has no
-effect on this system; the drop-in is what `mkinitcpio -P` actually uses
-(confirm with `grep HOOKS= /etc/mkinitcpio.conf.d/omarchy_hooks.conf` after
-a rebuild — the build log's `-> Running build hook: [...]` list is the
-ground truth either way).
+Omarchy's drop-ins in `/etc/mkinitcpio.conf.d/` (`00-omarchy-hooks.conf`
+sets the baseline) reassign `HOOKS=(...)` after the base config loads, so
+editing `/etc/mkinitcpio.conf`'s `HOOKS=` line has no effect.
+`zz-tpm2-cryptsetup.conf` sorts after them and inserts the hook into whatever
+they produced. The build log's `-> Running build hook: [...]` list is the
+ground truth (`tpm2-cryptsetup` right before `encrypt`).
 
 ## Verifying it's still wired up correctly
 
@@ -130,5 +129,5 @@ Limine binary automatically on every kernel update once `sbctl` is enrolled
 Boot signing doesn't need redoing after normal updates.
 
 To fully back out: `sudo systemd-cryptenroll --wipe-slot=tpm2 /dev/nvme0n1p2`,
-remove `tpm2-cryptsetup` from the HOOKS line in
-`/etc/mkinitcpio.conf.d/omarchy_hooks.conf`, and `sudo mkinitcpio -P`.
+`sudo rm /etc/mkinitcpio.conf.d/zz-tpm2-cryptsetup.conf`, and
+`sudo omarchy-boot-rebuild`.
