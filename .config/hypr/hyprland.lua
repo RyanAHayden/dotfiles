@@ -105,7 +105,26 @@ local function is_plutonium_game(w)
 	return w.class and w.class:match("^steam_app_") and w.title and w.title:match("^Plutonium %u+%d? .*%(r%d+%)")
 end
 
+local function fix_plutonium_window_later(address, tries) -- titles are set late (after map, after loading)
+	tries = tries or 15
+	hl.timer(function()
+		local c = hl.get_window("address:" .. address)
+		if not c then return end
+		if c.title and c.title:match(plutonium_console) then
+			if not c.workspace.name:match("^special:") then
+				hl.dispatch(hl.dsp.window.move({ workspace = "special:plutonium", follow = false, window = "address:" .. address }))
+			end
+		elseif is_plutonium_game(c) then
+			hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "set", window = "address:" .. address }))
+			hl.dispatch(hl.dsp.focus({ window = "address:" .. address }))
+		elseif tries > 1 then
+			fix_plutonium_window_later(address, tries - 1)
+		end
+	end, { timeout = 2000, type = "oneshot" })
+end
+
 hl.on("window.open", function(w)
+	if w.class and w.class:match("^steam_app_") then fix_plutonium_window_later(w.address) end
 	if w.title and w.title:match(plutonium_console) then
 		return
 	elseif is_plutonium_game(w) and not (w.workspace and is_big_picture(w.workspace.fullscreen_window)) then
