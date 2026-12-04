@@ -1,17 +1,53 @@
+-- Scale, resolution and arrangement are set from the monitor panel in the top
+-- bar, as are refresh rate and rotation, and saved for each monitor in
+-- ~/.local/state/omarchy/monitors/settings. This file is for what the panel
+-- doesn't cover, and it loads after Omarchy's defaults. A choice made in the
+-- panel still wins for that monitor, unless the panel's choices are switched
+-- off below.
+--
 -- See https://wiki.hypr.land/Configuring/Basics/Monitors/
 -- List current monitors and supported resolutions with: hyprctl monitors all
 
-local omarchy_gdk_scale = 2
+-- Ignore the monitor panel's saved choices, so this file alone sets every
+-- monitor, such as to keep the same setup in your dotfiles across machines.
+-- The panel's changes then last only until Hyprland reloads. With the panel
+-- off, match a monitor by its description rather than the port it's in:
+-- hl.monitor({ output = "desc:Dell Inc. DELL U2723QE", mode = "preferred", position = "auto", scale = 1.5 })
+-- omarchy_monitor_panel_settings = false
+
+-- Scale every monitor without a choice of its own (Omarchy picks "auto").
+-- hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1.6 })
+
+-- GTK and XWayland scale, a whole number (Omarchy sets 2 until a scale is
+-- chosen in the panel, then follows the lowest monitor scale).
+-- hl.env("GDK_SCALE", "1")
+
+-- Keep a monitor off, such as the phantom output an Apple 6K XDR can show.
+-- hl.monitor({ output = "DP-3", disabled = true })
+
+-- Run a mode the panel doesn't offer: a resolution below 1080p or of another
+-- shape, a fast rate at a resolution other than the current one, or a scale
+-- outside its presets.
+-- hl.monitor({ output = "DP-2", mode = "2560x1440@144", position = "auto", scale = 1.5 })
+
+-- 10-bit color.
+-- hl.monitor({ output = "DP-2", mode = "preferred", position = "auto", scale = 1, bitdepth = 10 })
+
+-- Variable refresh rate (0 = off, 1 = always, 2 = fullscreen only, 3 = fullscreen games/video).
+-- hl.config({ misc = { vrr = 2 } })
+
 local omarchy_monitor_scale = 1.6
 
-hl.env("GDK_SCALE", tostring(omarchy_gdk_scale))
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = omarchy_monitor_scale })
 
--- LG dual mode: keep the scale you pick (Omarchy's scaling menu rewrites omarchy_monitor_scale)
--- and carry it across 4K@240 <-> 1080p@480 at this ratio, never below 1. Runs on reload and when
--- the mode switch re-adds DP-1. State: "<value set> <1080p-equivalent>". GDK_SCALE reaches new apps only.
+-- LG dual mode: keep the scale you pick in the monitor panel and carry it across 4K@240 <-> 1080p@480
+-- at this ratio, never below 1. The panel keeps one scale per monitor in its settings file and applies it
+-- after this file (also on monitor.added, after the handler below), so the carried scale is written back
+-- there. Runs on reload and when the mode switch re-adds DP-1. State: "<scale set> <1080p-equivalent>".
 local LG_RATIO = 1.6 -- 4K scale / 1080p scale (from the 1.6 vs 1 pair used by hand)
+local LG_ID = "LG ULTRAGEAR" -- matched in the panel's identity (make model serial)
 local lg_state = os.getenv("HOME") .. "/.local/state/omarchy/lg-scale"
+local panel_file = os.getenv("HOME") .. "/.local/state/omarchy/monitors/settings"
 
 local function clean_scale(scale, w, h) -- same as omarchy-hyprland-monitor-scaling
   local function gcd(a, b) while b ~= 0 do a, b = b, a % b end return a end
@@ -21,23 +57,48 @@ local function clean_scale(scale, w, h) -- same as omarchy-hyprland-monitor-scal
   return k / 120
 end
 
+-- The LG's panel scale, and with `new` set, replace it. Lines: mode, position, scale, transform, identity
+local function panel_scale(new)
+  local f = io.open(panel_file)
+  if not f then return nil end
+  local lines, found = {}, nil
+  for l in f:lines() do
+    local line = l
+    local mode, pos, scale, rest = line:match("^([^\t]*)\t([^\t]*)\t([^\t]*)\t(.+)$")
+    if rest and rest:find(LG_ID, 1, true) then
+      found = tonumber(scale)
+      if new then line = mode .. "\t" .. pos .. "\t" .. new .. "\t" .. rest end
+    end
+    lines[#lines + 1] = line
+  end
+  f:close()
+  if new and found then
+    f = io.open(panel_file, "w")
+    if f then f:write(table.concat(lines, "\n"), "\n"); f:close() end
+  end
+  return found
+end
+
 local function lg_dual_mode_scale()
   local m = hl.get_monitor("DP-1")
   if not m then return end
   local ratio = m.width >= 3840 and LG_RATIO or 1
+  local current = panel_scale() or omarchy_monitor_scale
   local f = io.open(lg_state)
   local written, base = (f and f:read("*a") or ""):match("([%d.]+) ([%d.]+)")
   if f then f:close() end
-  if tonumber(written) ~= omarchy_monitor_scale then
+  if not written or math.abs(tonumber(written) - current) > 0.001 then
     -- You just changed the scale in this mode: remember it, leave it as set
     f = io.open(lg_state, "w")
-    if f then f:write(omarchy_monitor_scale, " ", omarchy_monitor_scale / ratio); f:close() end
+    if f then f:write(current, " ", current / ratio); f:close() end
     return
   end
   local scale = clean_scale(math.max(1, tonumber(base) * ratio), m.width, m.height)
-  hl.env("GDK_SCALE", tostring(math.floor(scale + 0.5)))
-  -- compare to the file scale, not m.scale: on reload line 8 re-applies it, m.scale is still the old value
-  if math.abs(omarchy_monitor_scale - scale) > 0.01 then
+  if math.abs(current - scale) > 0.01 then
+    panel_scale(scale)
+    f = io.open(lg_state, "w")
+    if f then f:write(scale, " ", base); f:close() end
+    hl.env("GDK_SCALE", tostring(math.floor(scale + 0.5)))
     hl.monitor({ output = "DP-1", mode = "preferred", position = "auto", scale = scale })
   end
 end
@@ -62,7 +123,3 @@ lg_dual_mode_scale()
 -- (SUPER+CTRL+M) instead: its rule loads after this file, then press the toggle twice to apply.
 -- hl.monitor({ output = "HDMI-A-1", mode = "3840x2160@120", position = "auto", scale = 1, mirror = "DP-1" })
 
--- Configure a specific monitor.
--- hl.monitor({ output = "DP-2", mode = "2560x1440@144", position = "0x0", scale = 1 })
--- Portrait/rotated secondary monitor (transform: 1 = 90°, 3 = 270°).
--- hl.monitor({ output = "DP-2", mode = "preferred", position = "auto", scale = 1, transform = 1 })
