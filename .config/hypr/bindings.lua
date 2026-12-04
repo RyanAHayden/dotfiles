@@ -157,14 +157,12 @@ hl.unbind("SUPER + CTRL + O") -- was: Omarchy toggle menu
 o.bind("SUPER + CTRL + O", "Toggle TV output", "~/bin/toggle-tv-power.sh")
 -- Stretched 1440x1080 on DP-1 for games (replaces gamescope, which kept losing the GPU)
 o.bind("SUPER + CTRL + ALT + S", "Toggle stretched res", "~/bin/toggle-stretch-res.sh")
--- MangoHud frame cap, live in-game (each key flips between its two values)
-o.bind("SHIFT + F1", "Frame cap 165/185", "~/bin/fps-cap.sh 165 185")
-o.bind("SHIFT + F2", "Frame cap 200/225", "~/bin/fps-cap.sh 200 225")
-o.bind("SHIFT + F3", "Frame cap 300/340", "~/bin/fps-cap.sh 300 340")
-o.bind("SHIFT + F4", "Frame cap 400/480", "~/bin/fps-cap.sh 400 480")
+-- MangoHud: Shift+F1 overlay, F2 type a cap, F3-F4 cycle caps, F5 uncapped
+o.bind("SHIFT + F1", "Toggle MangoHud overlay", "~/bin/fps-cap.sh hud")
+o.bind("SHIFT + F2", "Frame cap: type one", "~/bin/fps-cap.sh ask")
+o.bind("SHIFT + F3", "Frame cap 165/200", "~/bin/fps-cap.sh 165 200")
+o.bind("SHIFT + F4", "Frame cap 240/320/400/480", "~/bin/fps-cap.sh 240 320 400 480")
 o.bind("SHIFT + F5", "Frame cap off", "~/bin/fps-cap.sh 0")
-o.bind("SHIFT + F6", "Toggle MangoHud overlay", "~/bin/fps-cap.sh hud")
-o.bind("SHIFT + F7", "Frame cap 500/525/550/600/700", "~/bin/fps-cap.sh 500 525 550 600 700")
 
 -- Focus lock: new windows open without stealing focus
 hl.unbind("SUPER + SHIFT + O") -- was: Obsidian
@@ -262,6 +260,6 @@ end)
 -- Dictation keys from before Alt + Space and Right Alt became the defaults.
 -- Remove these lines to give the keys back to applications.
 if o.dictation_installed and o.dictation_installed() then
-  o.bind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
+  o.rebind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
   o.bind_hold("F9", "Start dictation (push-to-talk)", "omarchy-dictation start", "Stop dictation (push-to-talk)", "omarchy-dictation stop")
 end
