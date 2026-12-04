@@ -95,7 +95,22 @@ local function fullscreen_later(address) -- Steam undoes a fullscreen set right 
 end
 local over_big_picture = {} -- game address -> Big Picture address
 
+-- Plutonium (CoD T4/T5/T6 under Proton): its log console ("Plutonium r5369") opens over the game and steals
+-- focus, so the game ignores the controller. Park it on hidden special:plutonium and fullscreen the game
+-- window ("Plutonium T6 Zombies (r5369)"); the game cfg has r_fullscreen 2 (windowed fullscreen).
+local plutonium_console = "^Plutonium r[0-9]+$" -- same in Lua patterns and Hyprland regex
+o.window({ class = "^steam_app_", title = plutonium_console }, { workspace = "special:plutonium silent", no_initial_focus = true,
+	focus_on_activate = false })
+local function is_plutonium_game(w)
+	return w.class and w.class:match("^steam_app_") and w.title and w.title:match("^Plutonium %u+%d? .*%(r%d+%)$")
+end
+
 hl.on("window.open", function(w)
+	if w.title and w.title:match(plutonium_console) then
+		return
+	elseif is_plutonium_game(w) and not (w.workspace and is_big_picture(w.workspace.fullscreen_window)) then
+		fullscreen_later(w.address)
+	end
 	if is_big_picture(w) then
 		fullscreen_later(w.address)
 	elseif w.class ~= "steam" and w.workspace and is_big_picture(w.workspace.fullscreen_window) then
