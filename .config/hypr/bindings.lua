@@ -157,10 +157,12 @@ hl.unbind("SUPER + CTRL + O") -- was: Omarchy toggle menu
 o.bind("SUPER + CTRL + O", "Toggle TV output", "~/bin/toggle-tv-power.sh")
 -- Stretched 1440x1080 on DP-1 for games (replaces gamescope, which kept losing the GPU)
 o.bind("SUPER + CTRL + ALT + S", "Toggle stretched res", "~/bin/toggle-stretch-res.sh")
--- MangoHud: Shift+F1 overlay, Shift+F2 type the launch cap. Left Shift+F3 cycles caps in-game; MangoHud
--- reads that key itself, so it must stay unbound here (see bin/fps-cap.sh)
+-- Frame cap, live and saved per game (bin/fps-cap.sh); Shift+F1 MangoHud overlay
 o.bind("SHIFT + F1", "Toggle MangoHud overlay", "~/bin/fps-cap.sh hud")
-o.bind("SHIFT + F2", "MangoHud launch cap: type one", "~/bin/fps-cap.sh ask")
+o.bind("SHIFT + F2", "Frame cap: type one", "~/bin/fps-cap.sh ask")
+o.bind("SHIFT + F3", "Frame cap 165/200", "~/bin/fps-cap.sh 165 200")
+o.bind("SHIFT + F4", "Frame cap 240/320/400/480", "~/bin/fps-cap.sh 240 320 400 480")
+o.bind("SHIFT + F5", "Frame cap off", "~/bin/fps-cap.sh 0")
 
 -- Focus lock: new windows open without stealing focus
 hl.unbind("SUPER + SHIFT + O") -- was: Obsidian
