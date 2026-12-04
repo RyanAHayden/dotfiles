@@ -46,6 +46,8 @@ o.window({ class = "steam" }, { min_size = { 100, 100 } })
 -- it ignores STEAM_FORCE_DESKTOPUI_SCALING. So every launcher pins GDK_SCALE=1 via ~/.local/bin/steam-launch
 -- (also preloads extest for the controller cursor): the SUPER+SHIFT+G bind and
 -- ~/.local/share/applications/steam.desktop (a copy of the stock one with Exec=steam-launch; re-copy if it changes).
+-- One Interface scale for both LG dual modes: 1.25 (Steam Settings > Interface; a bit small at 4K, a bit big at 1080p).
+-- Steam scales only at start, so a per-mode scale needs a restart on every switch.
 
 -- Let CS2 tear (allow_tearing master toggle is in looknfeel.lua). Only
 -- takes effect when the window is fullscreen and solitary.
