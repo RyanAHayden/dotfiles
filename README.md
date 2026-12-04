@@ -20,7 +20,7 @@ Use at your own risk.
 - builds [extest](https://github.com/Supreeeme/extest) (x86_64) so the Steam Controller trackpad moves the cursor on Hyprland; Steam launches through `steam-launch`, which preloads it
 - reserves the Sunshine ports from the ephemeral range (avoids a bind EADDRINUSE crash loop)
 
-Extra packages: `omarchy pkg add wiremix mangohud`
+Extra packages: `omarchy pkg add wiremix mangohud` (setup.sh installs both)
 
 Discord theme (Vencord):
 `https://raw.githubusercontent.com/refact0r/system24/refs/heads/main/theme/flavors/system24-auto.theme.css`
@@ -92,28 +92,29 @@ The LG must be in 1080p@480 dual mode first. That can't be automated: DDC VCP `F
 
 ### FPS cap (RTSS equivalent)
 
-`~/bin/fps-cap.sh` writes `~/.config/MangoHud/MangoHud.conf` (edit the script, not the conf) and reloads running
-games live over MangoHud's control socket. Applies to games launched with `mangohud %command%`.
-Fortnite: the Epic Games Launcher entry (`.local/share/applications/appimage-epic-games-launcher.desktop`) starts
-the launcher with `MANGOHUD=1`, and the game (DXVK, so Vulkan) inherits it. Quit the launcher from the tray first.
-Overlay hidden by default; Shift+F6 (also a Hyprland bind) shows/hides it and the choice survives cap changes.
+A small Vulkan layer of ours (`.local/share/fps-cap/fpscap.c`, built by `setup.sh`) caps frames. Each game's cap is
+a one-line file, `~/.local/state/fps-cap/<game>`, else `.../default` (0 or missing = uncapped). The layer re-reads it
+every 250 ms, so changes apply mid-game. `<game>` is `wine-<Exe>` for Proton (Fortnite:
+`wine-FortniteClient-Win64-Shipping`), else the exe name. The layer is on wherever `MANGOHUD=1` is, so it applies to
+games launched with `mangohud %command%`. Fortnite: the Epic Games Launcher entry
+(`.local/share/applications/appimage-epic-games-launcher.desktop`) starts the launcher with `MANGOHUD=1`, and the
+game inherits it. Quit the launcher from the tray first. 64-bit games only.
 
-| Key | Cap |
+MangoHud is only the overlay (`.config/MangoHud/MangoHud.conf`, hidden at launch). Its own limiter isn't used:
+changing its cap means a config reload, and on 0.8.4 that hung Fortnite (vkd3d). Any edit to MangoHud.conf reloads
+running games, so only change it with no game open.
+
+| Key | Action |
 |---|---|
-| Shift+F1 | 165 / 185 |
-| Shift+F2 | 200 / 225 |
-| Shift+F3 | 300 / 340 |
-| Shift+F4 | 400 / 480 |
+| Shift+F1 | show / hide the MangoHud overlay |
+| Shift+F2 | type a cap (0 = uncapped) |
+| Shift+F3 | 165 / 200 |
+| Shift+F4 | 240 / 320 / 400 / 480 |
 | Shift+F5 | uncapped |
-| Shift+F7 | 500 / 525 / 550 / 600 / 700 |
 
-Each key cycles through its values. Pressed in a game, the cap is remembered for that game (in `~/.local/state/fps-cap/caps`)
-and reapplied whenever the game gets focus; pressed outside a game it sets the default, used by games with no
-saved cap. Don't use MangoHud per-app confs: a running game never switches to one, and they shadow MangoHud.conf.
-MangoHud's own Shift+F1/F2/F4/F12 shortcuts are moved off those keys because it polls keys directly and would
-fire alongside the Hyprland binds.
+The keys set the focused game's cap; with no game focused they set the default. MangoHud polls its own shortcuts
+directly, so those are parked on keys that never clash with these binds.
 
-- Uses `late` (waits before the game reads input, so no stale frames / lowest latency). `early` gives flatter
-  frametimes but input up to 1 frame older (~4.4ms at 225). Change `fps_limit_method` in `bin/fps-cap.sh`.
+- Check the real rate: launch with `FPS_CAP_LOG=1` and the layer prints fps to stderr. `DISABLE_FPS_CAP=1` turns it off.
 - Cap below where the GPU hits ~95%. A GPU-bound game queues frames: latency spikes and pacing goes uneven with any limiter.
 - No-install option: `DXVK_FRAME_RATE=225` (DX9-11) / `VKD3D_FRAME_RATE=225` (DX12) before `%command%`.
