@@ -53,3 +53,10 @@
 -- Find its class with: hyprctl clients
 -- o.transparent_window("my-app")
 -- o.transparent_window("my-app", "0.9 0.85") -- Custom active/inactive opacity.
+
+-- Competitive gaming: let games marked `immediate` (window rules in hyprland.lua) tear instead of
+-- waiting for vblank, and scan fullscreen games out directly (no compositor copy). Omarchy default: both off.
+hl.config({
+	general = { allow_tearing = true },
+	render = { direct_scanout = 1 }, -- 1 = any fullscreen window (2 needs a "game" content-type hint XWayland/Proton never sends)
+})

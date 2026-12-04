@@ -49,9 +49,10 @@ o.window({ class = "steam" }, { min_size = { 100, 100 } })
 -- One Interface scale for both LG dual modes: 1.25 (Steam Settings > Interface; a bit small at 4K, a bit big at 1080p).
 -- Steam scales only at start, so a per-mode scale needs a restart on every switch.
 
--- Let CS2 tear (allow_tearing master toggle is in looknfeel.lua). Only
--- takes effect when the window is fullscreen and solitary.
-o.window({ class = "cs2" }, { immediate = true })
+-- Let games tear (allow_tearing master toggle is in looknfeel.lua): CS2 (native), Steam/Proton
+-- games (steam_app_<id>), and other Wine games (class is the .exe). Only takes effect when the
+-- window is fullscreen and solitary, so desktop apps never tear.
+o.window({ class = "^(cs2|steam_app_\\d+|.*\\.exe)$" }, { immediate = true })
 
 -- wiremix terminal popup (SUPER+SHIFT+S / SUPER+CTRL+A) floats by default.
 o.window("wiremix", { float = true, center = true })

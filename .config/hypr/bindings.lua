@@ -263,3 +263,17 @@ if o.dictation_installed and o.dictation_installed() then
   o.rebind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
   o.bind_hold("F9", "Start dictation (push-to-talk)", "omarchy-dictation start", "Stop dictation (push-to-talk)", "omarchy-dictation stop")
 end
+
+-- GPU Screen Recorder: Hyprland owns these hotkeys (gsr-ui's own are off in
+-- ~/.config/gpu-screen-recorder/config_ui; its grab mode passed every key through a virtual keyboard).
+local gsr = "gsr-ui-cli "
+o.bind("ALT + Z", "GSR: show/hide overlay", gsr .. "toggle-show")
+o.bind("ALT + F7", "GSR: pause/unpause recording", gsr .. "toggle-pause")
+o.bind("ALT + F8", "GSR: start/stop streaming", gsr .. "toggle-stream")
+o.bind("ALT + F9", "GSR: start/stop recording", gsr .. "toggle-record")
+o.bind("CTRL + F9", "GSR: start/stop region recording", gsr .. "toggle-record-region")
+o.bind("SHIFT + F9", "GSR: start/stop window recording", gsr .. "toggle-record-window")
+o.bind("ALT + F10", "GSR: save replay", gsr .. "replay-save")
+o.bind("ALT + SHIFT + F10", "GSR: start/stop replay", gsr .. "toggle-replay")
+o.bind("ALT + F11", "GSR: save 1 min replay", gsr .. "replay-save-1-min")
+o.bind("ALT + F12", "GSR: save 10 min replay", gsr .. "replay-save-10-min")
