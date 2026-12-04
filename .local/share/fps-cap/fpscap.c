@@ -3,6 +3,7 @@
 // .../default (a number, 0 or missing = uncapped), re-read every 250 ms. <game> = wine-<Exe> for Proton,
 // else the exe basename; bin/fps-cap.sh writes these files. Enabled with MANGOHUD=1 (fps_cap.json).
 // Build: cc -O2 -shared -fPIC -o libfpscap.so fpscap.c   (needs vulkan-headers)
+// 32-bit games (BO2/Plutonium, fps_cap_x86.json): cc -m32 -O2 -shared -fPIC -o libfpscap32.so fpscap.c
 // ponytail: one global instance/device table, no teardown, 64-bit only; fine for one game per process
 #include <vulkan/vk_layer.h>
 #include <ctype.h>
