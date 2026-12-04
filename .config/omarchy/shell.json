@@ -1,6 +1,7 @@
 {
   "bar": {
     "centerAnchor": "omarchy.clock",
+    "id": "ryha.bar",
     "layout": {
       "center": [
         {
@@ -10,39 +11,39 @@
           "id": "omarchy.weather"
         },
         {
-          "id": "focus-lock",
-          "type": "command",
           "exec": "~/bin/bar-status.sh focus",
+          "id": "focus-lock",
           "interval": 2,
-          "onClick": "~/bin/toggle-focus-lock.sh"
+          "onClick": "~/bin/toggle-focus-lock.sh",
+          "type": "command"
         },
         {
-          "id": "gpu-high",
-          "type": "command",
           "exec": "~/bin/bar-status.sh gpu",
+          "id": "gpu-high",
           "interval": 2,
-          "onClick": "~/bin/toggle-gpu-high.sh"
+          "onClick": "~/bin/toggle-gpu-high.sh",
+          "type": "command"
         },
         {
-          "id": "tv-mirror",
-          "type": "command",
           "exec": "~/bin/bar-status.sh mirror",
+          "id": "tv-mirror",
           "interval": 2,
           "onClick": "~/bin/toggle-monitor-mirror.sh",
-          "onRightClick": "~/bin/toggle-tv-power.sh"
+          "onRightClick": "~/bin/toggle-tv-power.sh",
+          "type": "command"
         },
         {
-          "id": "monitor-pin",
-          "type": "command",
           "exec": "~/bin/bar-status.sh pin",
+          "id": "monitor-pin",
           "interval": 2,
-          "onClick": "~/bin/pin-monitors-toggle"
+          "onClick": "~/bin/pin-monitors-toggle",
+          "type": "command"
         },
         {
-          "id": "gamepad-awake",
-          "type": "command",
           "exec": "~/bin/bar-status.sh awake",
-          "interval": 2
+          "id": "gamepad-awake",
+          "interval": 2,
+          "type": "command"
         },
         {
           "id": "omarchy.indicators",
@@ -50,11 +51,12 @@
             "Dnd",
             "Reminder",
             "NightLight",
-            "StayAwake",
-            "Dictation"
+            "StayAwake"
           ]
         }
       ],
+      "centerBegin": [],
+      "centerEnd": [],
       "left": [
         {
           "id": "omarchy.menu"
@@ -65,10 +67,10 @@
       ],
       "right": [
         {
-          "id": "pad-battery",
-          "type": "command",
           "exec": "~/bin/bar-status.sh pads",
-          "interval": 5
+          "id": "pad-battery",
+          "interval": 5,
+          "type": "command"
         },
         {
           "id": "omarchy.tray"
@@ -98,15 +100,14 @@
           "id": "omarchy.monitor"
         },
         {
-          "id": "omarchy.clock",
+          "birthYear": 0,
           "format": "dddd hh:mm AP",
           "formatAlt": "d MMMM 'W'ww yyyy",
-          "verticalFormat": "hh\n—\nmm\nAP",
-          "birthYear": 0,
-          "lifeExpectancy": 90
+          "id": "omarchy.clock",
+          "lifeExpectancy": 90,
+          "verticalFormat": "hh\n\u2014\nmm\nAP"
         },
         {
-          "id": "omarchy.elsewhen",
           "cities": [
             {
               "name": "New York",
@@ -128,16 +129,21 @@
               "name": "Los Angeles",
               "zone": "America/Los_Angeles"
             }
-          ]
+          ],
+          "id": "omarchy.elsewhen"
         }
       ],
-      "centerBegin": [],
-      "centerEnd": [],
       "tray": []
     },
     "position": "top",
-    "transparent": true,
-    "id": "ryha.bar"
+    "transparent": true
+  },
+  "disabledPlugins": [
+    "omarchy.battery",
+    "omarchy.wifiqr"
+  ],
+  "dock": {
+    "visibility": "off"
   },
   "idle": {
     "lock": 300,
@@ -151,9 +157,5 @@
       "id": "io.voxtype.settings"
     }
   ],
-  "version": 1,
-  "disabledPlugins": [
-    "omarchy.battery",
-    "omarchy.wifiqr"
-  ]
+  "version": 1
 }
