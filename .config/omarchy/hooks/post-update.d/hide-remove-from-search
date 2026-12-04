@@ -1,0 +1,9 @@
+#!/bin/bash
+# Keep Remove's rows out of the menu's root search: they only show when searching inside Remove.
+# The menu has no setting for this and the omarchy package resets Menu.qml, so patch it after each update.
+f=/usr/share/omarchy/shell/plugins/menu/Menu.qml
+grep -q 'ryha: hide remove' "$f" && exit 0
+anchor='        if (!root.isDescendantOf(entry.id, active)) continue'
+grep -qF "$anchor" "$f" || { echo "hide-remove-from-search: Menu.qml changed, patch not applied"; exit 0; }
+echo "Hiding Remove rows from the root menu search"
+sudo sed -i "\|^$anchor\$|a\\        if (active === \"root\" \&\& entry.id.indexOf(\"remove.\") === 0) continue // ryha: hide remove" "$f"

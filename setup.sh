@@ -160,6 +160,10 @@ echo "==> boot logo (plymouth, via ryha-omarchy theme)"
 sudo install -m644 "$(omarchy-theme-dir ryha-omarchy)/unlock.png" /usr/share/plymouth/themes/omarchy/logo.png
 omarchy update boot splash
 
+echo "==> menu: Remove rows only show when searching inside Remove (post-update hook re-patches after updates)"
+"$DOTFILES/.config/omarchy/hooks/post-update.d/hide-remove-from-search"
+omarchy-restart-shell >/dev/null 2>&1 || true
+
 # Only where Limine boots the machine: the M3 boots m1n1 -> U-Boot with no /boot/limine.conf, and the grep failing
 # there stopped setup (set -e) before everything below it
 if sudo test -f /boot/limine.conf; then
