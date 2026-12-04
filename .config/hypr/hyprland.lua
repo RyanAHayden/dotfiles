@@ -102,7 +102,7 @@ local plutonium_console = "^Plutonium r[0-9]+$" -- same in Lua patterns and Hypr
 o.window({ class = "^steam_app_", title = plutonium_console }, { workspace = "special:plutonium silent", no_initial_focus = true,
 	focus_on_activate = false })
 local function is_plutonium_game(w)
-	return w.class and w.class:match("^steam_app_") and w.title and w.title:match("^Plutonium %u+%d? .*%(r%d+%)$")
+	return w.class and w.class:match("^steam_app_") and w.title and w.title:match("^Plutonium %u+%d? .*%(r%d+%)")
 end
 
 hl.on("window.open", function(w)
