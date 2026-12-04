@@ -40,8 +40,9 @@ if [ -d "$DOTFILES/.local" ]; then
 fi
 
 # Frame-cap Vulkan layer (bin/fps-cap.sh); built here, the .so is gitignored
-sudo pacman -S --needed --noconfirm vulkan-headers mangohud
+sudo pacman -S --needed --noconfirm vulkan-headers mangohud lib32-glibc lib32-gcc-libs
 cc -O2 -shared -fPIC -fvisibility=hidden -o "$DOTFILES/.local/share/fps-cap/libfpscap.so" "$DOTFILES/.local/share/fps-cap/fpscap.c"
+cc -m32 -O2 -shared -fPIC -fvisibility=hidden -o "$DOTFILES/.local/share/fps-cap/libfpscap32.so" "$DOTFILES/.local/share/fps-cap/fpscap.c" # 32-bit games (Plutonium)
 adopted=$(comm -13 <(sort <<<"$before") <(changed | sort) | cut -d' ' -f2-)
 omarchy theme install https://github.com/RyanAHayden/ryha-omarchy-theme
 
