@@ -1,5 +1,20 @@
 # No LUKS passphrase at boot: TPM2 auto-unlock + Secure Boot
 
+> **Update 2026-12-04: Omarchy Secure Boot (needed for Fortnite / Easy Anti-Cheat).**
+> The machine now boots systemd-boot (`omarchy-update-secure-bootloader`, finishes after two
+> reboots), and Omarchy's own Secure Boot is on: `sudo pacman -S sbsigntools
+> systemd-boot-omarchy-signed omarchy-boot-secure`, then `sudo omarchy-boot-secure enable --yes`
+> (it appends the Omarchy CA to the sbctl-enrolled db, keeping PK/KEK). Check with
+> `sudo omarchy-boot-secure status`. What changed versus the Limine steps below:
+> - Don't `sbctl sign` the kernel or systemd-boot: they're Omarchy-signed, and a second signature
+>   fails verification. `/etc/initcpio/post/sbctl` is omarchy-boot-secure's guard;
+>   `/etc/kernel/install.d/91-sbctl.install` is masked to `/dev/null`.
+> - Kernel lockdown (`lockdown=integrity`) is on, so unsigned DKMS modules (xpadneo,
+>   v4l2loopback) can't load, and hibernation is off.
+> - Enabling it changes PCR 7, so the TPM stops unlocking the disk: re-bind it (step 2 below,
+>   with `--wipe-slot=tpm2` added). The `tpm2-cryptsetup` hook still works, because
+>   omarchy-boot-sync builds the initramfs from the same mkinitcpio drop-ins.
+
 Root (`/dev/nvme0n1p2`, mapped as `root`) is LUKS2-encrypted. Goal: unlock it
 automatically via the TPM2 chip so there's no passphrase prompt at boot, with
 the original passphrase kept as a fallback. This machine boots a Limine UKI
@@ -108,7 +123,8 @@ The passphrase (LUKS slot 0) still works — type it like before, nothing was
 removed. If a kernel/firmware update changes PCR 0 (or you touch BIOS
 settings that change PCR 7), the TPM unlock will just silently fail and fall
 back to the passphrase prompt; re-run the `systemd-cryptenroll` command from
-step 2 above to re-bind. Omarchy's `limine-entry-tool` re-signs the UKI and
+step 2 above to re-bind
+(`sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=0+7 /dev/nvme0n1p2`). Omarchy's `limine-entry-tool` re-signs the UKI and
 Limine binary automatically on every kernel update once `sbctl` is enrolled
 (see `sb_sign()` in `/usr/lib/limine/limine-common-functions`), so Secure
 Boot signing doesn't need redoing after normal updates.
