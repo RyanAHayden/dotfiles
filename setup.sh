@@ -99,6 +99,10 @@ command -v syncthing >/dev/null || sudo pacman -S --needed --noconfirm syncthing
 systemctl --user daemon-reload
 systemctl --user enable --now syncthing.service
 
+echo "==> Fcitx5 off (only keyboard-us, and it eats the first key after a Super+hjkl focus change)"
+# mask, not disable: Omarchy re-enables the unit on update, and the mask also blocks its D-Bus activation
+systemctl --user mask --now omarchy-fcitx5.service
+
 echo "==> Tailscale (installed and started here; login is left for later)"
 sudo pacman -S --needed --noconfirm tailscale
 sudo systemctl enable --now tailscaled.service
