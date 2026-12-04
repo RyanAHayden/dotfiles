@@ -53,6 +53,9 @@ o.window({ class = "steam" }, { min_size = { 100, 100 } })
 -- games (steam_app_<id>), and other Wine games (class is the .exe). Only takes effect when the
 -- window is fullscreen and solitary, so desktop apps never tear.
 o.window({ class = "^(cs2|steam_app_\\d+|.*\\.exe)$" }, { immediate = true })
+-- Games skip window animations, so Super+F fullscreen (and open/close) is instant, not a ~0.3s resize.
+o.window({ class = "^(cs2|steam_app_\\d+|.*\\.exe)$" }, { no_anim = true })
+o.window({ tag = "game" }, { no_anim = true })
 
 -- wiremix terminal popup (SUPER+SHIFT+S / SUPER+CTRL+A) floats by default.
 o.window("wiremix", { float = true, center = true })
