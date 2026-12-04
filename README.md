@@ -94,6 +94,8 @@ The LG must be in 1080p@480 dual mode first. That can't be automated: DDC VCP `F
 
 `~/bin/fps-cap.sh` writes `~/.config/MangoHud/MangoHud.conf` (edit the script, not the conf) and reloads running
 games live over MangoHud's control socket. Applies to games launched with `mangohud %command%`.
+Fortnite: the Epic Games Launcher entry (`.local/share/applications/appimage-epic-games-launcher.desktop`) starts
+the launcher with `MANGOHUD=1`, and the game (DXVK, so Vulkan) inherits it. Quit the launcher from the tray first.
 Overlay hidden by default; Shift+F6 (also a Hyprland bind) shows/hides it and the choice survives cap changes.
 
 | Key | Cap |
