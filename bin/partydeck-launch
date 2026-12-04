@@ -1,25 +1,5 @@
 #!/bin/bash
-# Launch PartyDeck from ~/Applications/partydeck.AppImage, updating it first from GitHub releases.
-# The releases ship no .zsync, so appimageupdatetool can't update it; this does a plain tag compare.
-# Args pass through (Steam shortcut uses --kwin --fullscreen).
-app=~/Applications/partydeck.AppImage
-ver=~/Applications/.partydeck.version
-api=https://api.github.com/repos/partydeck/partydeck/releases/latest
-
-# ponytail: offline or GitHub down -> just launch what we have
-if json=$(curl -fsS --max-time 5 "$api"); then
-	tag=$(jq -r .tag_name <<<"$json")
-	url=$(jq -r '.assets[] | select(.name | endswith("anylinux-x86_64.AppImage")) | .browser_download_url' <<<"$json")
-	if [ -n "$url" ] && [ "$tag" != "$(cat "$ver" 2>/dev/null)" ]; then
-		notify-send -a PartyDeck "Updating PartyDeck to $tag" 2>/dev/null
-		if curl -fL --max-time 300 -o "$app.new" "$url"; then
-			chmod +x "$app.new" && mv "$app.new" "$app" && echo "$tag" >"$ver"
-		else
-			rm -f "$app.new"
-		fi
-	fi
-fi
-
-# stale BO3 crash markers make it start in safe mode (from the old GamingModeLauncher.sh)
+# Launch PartyDeck from ~/Applications/partydeck.AppImage (rename a new release's download to that name).
+# Stale BO3 crash markers make it start in safe mode (from the old GamingModeLauncher.sh).
 find ~/.local/share/partydeck/profiles/ -path "*/gamesaves/BO3/BlackOps3.start" -delete 2>/dev/null
-exec "$app" "$@"
+exec ~/Applications/partydeck.AppImage "$@"
