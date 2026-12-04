@@ -152,12 +152,20 @@ omarchy plymouth set by theme ryha-omarchy
 # Only where Limine boots the machine: the M3 boots m1n1 -> U-Boot with no /boot/limine.conf, and the grep failing
 # there stopped setup (set -e) before everything below it
 if sudo test -f /boot/limine.conf; then
-  echo "==> kernel cmdline: kexec off (Fortnite's anti-cheat refuses to launch without it)"
-  # rebuild the UKI only when the file changed; before the theme step, in case limine-update rewrites the header
-  if ! cmp -s "$DOTFILES/etc/limine-entry-tool.d/99-kexec-disabled.conf" /etc/limine-entry-tool.d/99-kexec-disabled.conf; then
-    sudo install -Dm644 "$DOTFILES/etc/limine-entry-tool.d/99-kexec-disabled.conf" /etc/limine-entry-tool.d/99-kexec-disabled.conf
+  # Fortnite's anti-cheat refuses to launch without kexec off, and checks /proc/cmdline for the IOMMU words
+  # (AMD-Vi is already on in DMA-FQ mode; intel_iommu=on is a no-op on AMD, there only to pass the check)
+  echo "==> kernel cmdline: kexec off, iommu words"
+  # rebuild the UKI only when a file changed; before the theme step, in case limine-update rewrites the header
+  cmdline_changed=
+  for f in 99-kexec-disabled.conf 99-iommu.conf; do
+    if ! cmp -s "$DOTFILES/etc/limine-entry-tool.d/$f" "/etc/limine-entry-tool.d/$f"; then
+      sudo install -Dm644 "$DOTFILES/etc/limine-entry-tool.d/$f" "/etc/limine-entry-tool.d/$f"
+      cmdline_changed=1
+    fi
+  done
+  if [ -n "$cmdline_changed" ]; then
     sudo limine-update
-    later+=("Reboot: kernel cmdline changed (kexec off)")
+    later+=("Reboot: kernel cmdline changed")
   fi
 
   echo "==> limine boot menu theme"
