@@ -213,10 +213,11 @@ fi
 # pick up a changed config if it's already on
 systemctl is-active --quiet keyd && sudo keyd reload
 
-echo "==> xpadneo (BT Xbox-mode driver) + GuliKit rumble block (firmware crashes on rumble)"
-yay -S --needed --noconfirm --answerclean None --answerdiff None xpadneo-dkms
+echo "==> xpadneo (BT Xbox-mode driver; its GuliKit quirks keep rumble from crashing the pads)"
+# prebuilt, signed module: Secure Boot lockdown refuses the unsigned xpadneo-dkms
+sudo pacman -S --needed --noconfirm linux-omarchy-xpadneo xpadneo
 sudo install -Dm644 "$DOTFILES/etc/modprobe.d/xpadneo.conf" /etc/modprobe.d/xpadneo.conf
-sudo install -Dm644 "$DOTFILES/etc/udev/rules.d/99-gulikit-no-ff.rules" /etc/udev/rules.d/99-gulikit-no-ff.rules
+sudo rm -f /etc/udev/rules.d/99-gulikit-no-ff.rules
 
 if ! omarchy-hw-laptop; then
   echo "==> Don't load MT7922 wifi on the desktop (ethernet; wedged card hangs shutdown/suspend)"

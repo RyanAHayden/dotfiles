@@ -16,7 +16,7 @@ Use at your own risk.
 - installs Tailscale and starts `tailscaled`; logging in (and `gh auth login`) is left for you and listed at the end, so setup never stops to ask
 - sets dolphin as the file manager (archives open as folders, scripts run without a prompt)
 - installs sudoers rules for `reboot-to-windows` and `toggle-gpu-high.sh`
-- installs xpadneo and blocks rumble on GuliKit pads (their firmware crashes on it)
+- installs xpadneo (signed linux-omarchy-xpadneo) so GuliKit pads get Start/Back and rumble
 - builds [extest](https://github.com/Supreeeme/extest) (x86_64) so the Steam Controller trackpad moves the cursor on Hyprland; Steam launches through `steam-launch`, which preloads it
 - reserves the Sunshine ports from the ephemeral range (avoids a bind EADDRINUSE crash loop)
 
