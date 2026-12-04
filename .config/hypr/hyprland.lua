@@ -83,11 +83,6 @@ o.window({ class = "^(discord|chrome-discord\\.com__channels_@me-Default)$" }, {
 o.window({ class = "^(Spotify|chrome-open\\.spotify\\.com__-Default)$" }, { workspace = "special:scratchpad silent" })
 o.window({ class = "^org\\.keepassxc\\.KeePassXC$" }, { workspace = "special:scratchpad silent" })
 
--- Per-game MangoHud frame cap (bin/fps-cap.sh): apply the focused game's remembered cap
-hl.on("window.active", function(w)
-	if w and w.pid then hl.exec_cmd("~/bin/fps-cap.sh focus " .. w.pid) end
-end)
-
 -- Steam Big Picture stays fullscreen. Steam windows float, so a game launched from it would open behind;
 -- a non-Steam window opening over it takes the fullscreen instead, and hands it back when it closes.
 local function is_big_picture(w)
