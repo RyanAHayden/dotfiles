@@ -136,7 +136,17 @@ end
 
 hl.on("window.open", function(w)
 	if is_nested_kwin(w) then
-		hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "set", window = "address:" .. w.address }))
+		-- Over Big Picture it must also take focus, or Steam keeps steering Big Picture with the controllers;
+		-- refocus once more after Steam settles. Big Picture gets fullscreen + focus back when it closes.
+		local fs = w.workspace and w.workspace.fullscreen_window
+		if is_big_picture(fs) then over_big_picture[w.address] = fs.address end
+		local addr = "address:" .. w.address
+		hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "set", window = addr }))
+		hl.dispatch(hl.dsp.focus({ window = addr }))
+		hl.timer(function()
+			if hl.get_window(addr) then hl.dispatch(hl.dsp.focus({ window = addr })) end
+		end, { timeout = 1500, type = "oneshot" })
+		return
 	end
 	if w.class and w.class:match("^steam_app_") then fix_plutonium_window_later(w.address) end
 	if w.title and w.title:match(plutonium_console) then
