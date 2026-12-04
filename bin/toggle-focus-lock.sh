@@ -8,7 +8,8 @@ if [ -f "$FLAG_FILE" ]; then
 else
 	mkdir -p "$(dirname "$FLAG_FILE")"
 	cat >"$FLAG_FILE" <<'LUA'
-hl.window_rule({ match = { class = ".*" }, no_initial_focus = true })
+hl.window_rule({ match = { class = ".*" }, no_initial_focus = true, focus_on_activate = false,
+  suppress_event = "activate activatefocus" })
 hl.config({ misc = { focus_on_activate = false } })
 LUA
 	omarchy-notification-send -u low "Focus lock on"
