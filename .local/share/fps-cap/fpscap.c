@@ -2,6 +2,7 @@
 // config reload, which hung Fortnite (MangoHud 0.8.4, vkd3d). Reads ~/.local/state/fps-cap/<game>, else
 // .../default (a number, 0 or missing = uncapped), re-read every 250 ms. <game> = wine-<Exe> for Proton,
 // else the exe basename; bin/fps-cap.sh writes these files. Enabled with MANGOHUD=1 (fps_cap.json).
+// Waits after present (low latency) with a short spin at the end (precise pacing).
 // Build: cc -O2 -shared -fPIC -o libfpscap.so fpscap.c   (needs vulkan-headers)
 // 32-bit games (BO2/Plutonium, fps_cap_x86.json): cc -m32 -O2 -shared -fPIC -o libfpscap32.so fpscap.c
 // ponytail: one global instance/device table, no teardown; fine for one game per process
@@ -79,19 +80,28 @@ static VkResult VKAPI_CALL QueuePresentKHR(VkQueue q, const VkPresentInfoKHR *in
 		if (cap < 0) cap = read_cap(default_path);
 		interval_ns = cap > 0 ? 1000000000LL / cap : 0;
 	}
+	// Present first, wait after: the frame goes out as soon as it is drawn, and the wait lands before the
+	// game's next input read (MangoHud calls this "late"). Waiting before present held finished frames back.
+	VkResult r = VK_ERROR_DEVICE_LOST;
+	void *k = key_of(q);
+	for (int i = 0; i < MAXDEV; i++)
+		if (devs[i].key == k) { r = devs[i].present(q, info); break; }
 	if (interval_ns) {
+		t = now_ns();
 		if (deadline > t) {
-			struct timespec ts = { deadline / 1000000000LL, deadline % 1000000000LL };
-			clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, NULL);
+			// Sleep to ~200 us short, then spin: clock_nanosleep alone wakes 50-100 us late, which is jitter.
+			long long wake = deadline - 200000;
+			if (wake > t) {
+				struct timespec ts = { wake / 1000000000LL, wake % 1000000000LL };
+				clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, NULL);
+			}
+			while (now_ns() < deadline) {}
 			deadline += interval_ns;
 		} else {
 			deadline = t + interval_ns; // late or just enabled: no catch-up burst
 		}
 	}
-	void *k = key_of(q);
-	for (int i = 0; i < MAXDEV; i++)
-		if (devs[i].key == k) return devs[i].present(q, info);
-	return VK_ERROR_DEVICE_LOST;
+	return r;
 }
 
 static VkResult VKAPI_CALL CreateInstance(const VkInstanceCreateInfo *ci, const VkAllocationCallbacks *a, VkInstance *inst) {
