@@ -215,6 +215,8 @@ systemctl is-active --quiet keyd && sudo keyd reload
 
 echo "==> xpadneo (BT Xbox-mode driver; its GuliKit quirks keep rumble from crashing the pads)"
 # prebuilt, signed module: Secure Boot lockdown refuses the unsigned xpadneo-dkms
+if pacman -Q xpadneo-dkms &>/dev/null; then sudo pacman -Rns --noconfirm xpadneo-dkms; fi
+sudo rm -f /lib/modules/*/updates/dkms/hid-xpadneo.ko*  # unowned leftovers shadow the signed module
 sudo pacman -S --needed --noconfirm linux-omarchy-xpadneo xpadneo
 sudo install -Dm644 "$DOTFILES/etc/modprobe.d/xpadneo.conf" /etc/modprobe.d/xpadneo.conf
 sudo rm -f /etc/udev/rules.d/99-gulikit-no-ff.rules
