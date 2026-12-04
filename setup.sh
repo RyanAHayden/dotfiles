@@ -146,6 +146,12 @@ sudo install -Dm644 "$DOTFILES/etc/sddm/hypridle.conf" /etc/sddm/hypridle.conf
 sudo install -Dm755 "$DOTFILES/etc/sddm/idle-suspend" /etc/sddm/idle-suspend
 sudo install -Dm644 "$DOTFILES/etc/sddm.conf.d/99-zz-greeter-idle.conf" /etc/sddm.conf.d/99-zz-greeter-idle.conf
 
+echo "==> no window titlebars (Omarchy 4.6 adds buttons to every floating window; it skips them when the plugin is missing)"
+if pacman -Q omarchy-hyprland-titlebars &>/dev/null; then
+  sudo pacman -Rns --noconfirm omarchy-hyprland-titlebars
+  hyprctl reload >/dev/null 2>&1 || true
+fi
+
 echo "==> boot logo (plymouth, via ryha-omarchy theme)"
 sudo install -m644 "$(omarchy-theme-dir ryha-omarchy)/unlock.png" /usr/share/plymouth/themes/omarchy/logo.png
 omarchy update boot splash
