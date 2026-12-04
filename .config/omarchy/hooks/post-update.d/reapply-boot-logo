@@ -4,4 +4,6 @@
 logo=$(omarchy-theme-dir ryha-omarchy)/unlock.png
 cmp -s "$logo" /usr/share/plymouth/themes/omarchy/logo.png && exit 0
 echo "Boot logo was reset by the update, re-applying ryha-omarchy"
-omarchy plymouth set by theme ryha-omarchy
+# 4.6 dropped `omarchy plymouth set by theme`; copy the logo and rebuild the boot images ourselves
+sudo install -m644 "$logo" /usr/share/plymouth/themes/omarchy/logo.png
+omarchy update boot splash

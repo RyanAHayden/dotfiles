@@ -147,7 +147,8 @@ sudo install -Dm755 "$DOTFILES/etc/sddm/idle-suspend" /etc/sddm/idle-suspend
 sudo install -Dm644 "$DOTFILES/etc/sddm.conf.d/99-zz-greeter-idle.conf" /etc/sddm.conf.d/99-zz-greeter-idle.conf
 
 echo "==> boot logo (plymouth, via ryha-omarchy theme)"
-omarchy plymouth set by theme ryha-omarchy
+sudo install -m644 "$(omarchy-theme-dir ryha-omarchy)/unlock.png" /usr/share/plymouth/themes/omarchy/logo.png
+omarchy update boot splash
 
 # Only where Limine boots the machine: the M3 boots m1n1 -> U-Boot with no /boot/limine.conf, and the grep failing
 # there stopped setup (set -e) before everything below it
