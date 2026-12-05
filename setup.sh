@@ -237,6 +237,7 @@ if [ ! -f ~/.local/lib/libextest64.so ]; then
   command -v cargo >/dev/null || sudo pacman -S --needed --noconfirm rust
   tmp=$(mktemp -d)
   git clone -q --depth 1 https://github.com/Supreeeme/extest "$tmp" &&
+    git -C "$tmp" apply "$DOTFILES/patches/extest-size.patch" &&  # EXTEST_SIZE for Gaming Mode (bin/gaming-mode)
     cargo build -q --release --manifest-path "$tmp/Cargo.toml" --target x86_64-unknown-linux-gnu &&
     install -Dm755 "$tmp/target/x86_64-unknown-linux-gnu/release/libextest.so" ~/.local/lib/libextest64.so
   rm -rf "$tmp"

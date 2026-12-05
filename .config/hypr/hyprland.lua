@@ -164,9 +164,27 @@ hl.on("window.open", function(w)
 		fullscreen_later(w.address)
 	end
 	if is_big_picture(w) then
+		-- The desktop's Big Picture (Steam Controller button, a pad's Guide, Steam's own button) becomes Gaming Mode:
+		-- Steam in gamescope, where the overlay works (bin/gaming-mode). Gaming Mode's own Steam is inside gamescope,
+		-- not a Hyprland window, so this doesn't fire again.
+		hl.exec_cmd(os.getenv("HOME") .. "/bin/gaming-mode")
 		fullscreen_later(w.address)
 	elseif w.class ~= "steam" and big_picture_on(w.workspace) then
-		over_big_picture[w.address] = big_picture_on(w.workspace).address
+		local bp = big_picture_on(w.workspace)
+		over_big_picture[w.address] = bp.address
+		-- Steam draws its in-game overlay at Big Picture's window size: losing the fullscreen, Big Picture drops to its
+		-- floating 1920x1080 and the overlay to a corner. Keep it covering the monitor behind the game (resize grows
+		-- around the centre, so move after).
+		local m = bp.monitor
+		if m then
+			local sel = "address:" .. bp.address
+			hl.timer(function()
+				if not hl.get_window(sel) then return end
+				hl.dispatch(hl.dsp.window.resize({ x = math.floor(m.width / m.scale + 0.5),
+					y = math.floor(m.height / m.scale + 0.5), window = sel }))
+				hl.dispatch(hl.dsp.window.move({ x = m.x, y = m.y, window = sel }))
+			end, { timeout = 700, type = "oneshot" })
+		end
 		fullscreen_later(w.address)
 	end
 	if w.title == "Hot Shots Tennis (shot)" then
