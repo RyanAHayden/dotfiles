@@ -2,7 +2,8 @@
 Type=Application
 Name=Epic Games Launcher
 # MANGOHUD=1 enables MangoHud's Vulkan layer: Fortnite (DXVK) inherits it, so ~/bin/fps-cap.sh caps it like Steam games
-Exec=env MANGOHUD=1 "/home/ryha/Applications/EpicGamesLauncher-x86_64-d401d50542df407a9146a01b8693e2d7.AppImage" %U
+# PROTON_USE_XALIA=0: Proton's xalia.exe also loads MangoHud and grabs its @mangohud socket first, so Shift+F1 toggled xalia, not the game
+Exec=env MANGOHUD=1 PROTON_USE_XALIA=0 "/home/ryha/Applications/EpicGamesLauncher-x86_64-d401d50542df407a9146a01b8693e2d7.AppImage" %U
 Icon=appimage-epic-games-launcher
 Terminal=false
 Comment=Epic Games Launcher

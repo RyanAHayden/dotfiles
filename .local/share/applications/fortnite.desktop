@@ -4,7 +4,7 @@ Name=Fortnite
 Comment=Launch Fortnite through the Epic Games Launcher
 # The launcher won't make desktop shortcuts on Linux, so this sends it the same launch link it would write.
 # Starting the AppImage directly (with MANGOHUD=1, like its own entry) also covers the launcher not running yet.
-Exec=env MANGOHUD=1 "/home/ryha/Applications/EpicGamesLauncher-x86_64-d401d50542df407a9146a01b8693e2d7.AppImage" "com.epicgames.launcher://apps/fn%%3A4fe75bbc5a674f4f9b356b5c90567da5%%3AFortnite?action=launch&silent=true"
+Exec=env MANGOHUD=1 PROTON_USE_XALIA=0 "/home/ryha/Applications/EpicGamesLauncher-x86_64-d401d50542df407a9146a01b8693e2d7.AppImage" "com.epicgames.launcher://apps/fn%%3A4fe75bbc5a674f4f9b356b5c90567da5%%3AFortnite?action=launch&silent=true"
 Icon=fortnite
 Terminal=false
 Categories=Game;
