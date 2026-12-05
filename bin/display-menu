@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# SUPER+P display menu: LG (DP-1) = screen 1, TV (HDMI-A-1) = screen 2.
+# Drives the existing mirror/TV-power toggles; adds dp1-off.lua for "only screen 2".
+DIR="$HOME/.local/state/omarchy/toggles/hypr"
+DP1_OFF="$DIR/dp1-off.lua"
+
+mirrored() { grep -q 'mirror = "DP-1"' "$DIR/monitor-mirror.lua" 2>/dev/null; }
+tv_off() { [ -f "$DIR/tv-off.lua" ]; }
+tv_on() { tv_off && ~/bin/toggle-tv-power.sh; }
+dp1_on() {
+	[ -f "$DP1_OFF" ] || return 0
+	rm "$DP1_OFF"
+	hyprctl eval 'hl.monitor({ output = "DP-1", disabled = false })' >/dev/null
+	hyprctl reload >/dev/null
+	sleep 1
+}
+
+tv_label="Turn second monitor off"
+tv_off && tv_label="Turn second monitor on"
+
+choice=$(omarchy menu select Display "Duplicate" "Extend" "Only screen 1" "Only screen 2" "$tv_label") || exit 0
+
+case "$choice" in
+Duplicate)
+	dp1_on
+	mirrored || ~/bin/toggle-monitor-mirror.sh
+	tv_on
+	;;
+Extend)
+	dp1_on
+	mirrored && ~/bin/toggle-monitor-mirror.sh
+	tv_on
+	;;
+"Only screen 1")
+	dp1_on
+	tv_off || ~/bin/toggle-tv-power.sh
+	;;
+"Only screen 2")
+	# TV unplugged -> zero monitors -> Hyprland SEGV; refuse.
+	hyprctl monitors all -j | jq -e '.[] | select(.name == "HDMI-A-1")' >/dev/null ||
+		{ notify-send "Display" "Screen 2 isn't connected"; exit 1; }
+	mirrored && ~/bin/toggle-monitor-mirror.sh # a mirror of a disabled DP-1 shows nothing
+	tv_on
+	echo 'hl.monitor({ output = "DP-1", disabled = true })' >"$DP1_OFF"
+	hyprctl reload >/dev/null
+	;;
+Turn*) dp1_on; ~/bin/toggle-tv-power.sh ;; # never leave zero monitors
+esac

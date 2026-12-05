@@ -150,6 +150,7 @@ o.bind("SUPER + SHIFT + D", "Move window workspace right", hl.dsp.window.move({ 
 
 -- Toggle HDMI-A-1 mirroring DP-1 (built-in mirror toggle only covers laptop panels)
 o.bind("SUPER + CTRL + M", "Toggle monitor mirror", "~/bin/toggle-monitor-mirror.sh")
+o.bind("SUPER + P", "Display menu (duplicate / only 1 / only 2 / TV on-off)", "~/bin/display-menu")
 hl.unbind("SUPER + CTRL + N") -- was: Network
 o.bind("SUPER + CTRL + N", "Toggle nightlight", "omarchy-toggle-nightlight")
 -- Turn the TV output off/on without unplugging (also right-click the bar's TV icon)
