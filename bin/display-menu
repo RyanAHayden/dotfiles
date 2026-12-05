@@ -3,6 +3,9 @@
 # Drives the existing mirror/TV-power toggles; adds dp1-off.lua for "only screen 2".
 DIR="$HOME/.local/state/omarchy/toggles/hypr"
 DP1_OFF="$DIR/dp1-off.lua"
+# "Only screen 2" plays through the TV's HDMI audio; the sink in use before is put back when DP-1 returns.
+TV_SINK="alsa_output.pci-0000_03_00.1.pro-output-9"
+SINK_BEFORE="$HOME/.local/state/omarchy/sink-before-only2"
 
 mirrored() { grep -q 'mirror = "DP-1"' "$DIR/monitor-mirror.lua" 2>/dev/null; }
 tv_off() { [ -f "$DIR/tv-off.lua" ]; }
@@ -10,6 +13,7 @@ tv_on() { tv_off && ~/bin/toggle-tv-power.sh; }
 dp1_on() {
 	[ -f "$DP1_OFF" ] || return 0
 	rm "$DP1_OFF"
+	[ -f "$SINK_BEFORE" ] && { pactl set-default-sink "$(cat "$SINK_BEFORE")"; rm "$SINK_BEFORE"; }
 	hyprctl eval 'hl.monitor({ output = "DP-1", disabled = false })' >/dev/null
 	hyprctl reload >/dev/null
 	sleep 1
@@ -51,6 +55,8 @@ Extend)
 		{ notify-send "Display" "Screen 2 isn't connected"; exit 1; }
 	mirrored && ~/bin/toggle-monitor-mirror.sh # a mirror of a disabled DP-1 shows nothing
 	tv_on
+	[ -f "$DP1_OFF" ] || pactl get-default-sink >"$SINK_BEFORE"
+	pactl set-default-sink "$TV_SINK" # PipeWire moves streams that follow the default
 	echo 'hl.monitor({ output = "DP-1", disabled = true })' >"$DP1_OFF"
 	hyprctl reload >/dev/null
 	;;
