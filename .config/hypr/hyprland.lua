@@ -100,6 +100,15 @@ local function fullscreen_later(address) -- Steam undoes a fullscreen set right 
 	end, { timeout = 500, type = "oneshot" })
 end
 local over_big_picture = {} -- game address -> Big Picture address
+-- Big Picture on a workspace, fullscreen or not: a game that fullscreens itself at map (openMX on XWayland) has
+-- already taken the fullscreen from it by window.open, so fullscreen_window alone misses it.
+local function big_picture_on(ws)
+	if not ws then return nil end
+	if is_big_picture(ws.fullscreen_window) then return ws.fullscreen_window end
+	for _, c in ipairs(hl.get_workspace_windows(ws.id)) do
+		if is_big_picture(c) then return c end
+	end
+end
 
 -- PartyDeck --kwin runs in a nested KWin sized for the whole monitor; tiled, KWin shrinks to the tile and the UI and
 -- splitscreen games are squeezed into it. Fullscreen it the moment it opens, before PartyDeck starts inside: PartyDeck
@@ -156,8 +165,8 @@ hl.on("window.open", function(w)
 	end
 	if is_big_picture(w) then
 		fullscreen_later(w.address)
-	elseif w.class ~= "steam" and w.workspace and is_big_picture(w.workspace.fullscreen_window) then
-		over_big_picture[w.address] = w.workspace.fullscreen_window.address
+	elseif w.class ~= "steam" and big_picture_on(w.workspace) then
+		over_big_picture[w.address] = big_picture_on(w.workspace).address
 		fullscreen_later(w.address)
 	end
 	if w.title == "Hot Shots Tennis (shot)" then
