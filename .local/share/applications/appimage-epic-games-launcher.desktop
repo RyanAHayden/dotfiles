@@ -2,7 +2,8 @@
 Type=Application
 Name=Epic Games Launcher
 # MANGOHUD=1 enables MangoHud's Vulkan layer: Fortnite (DXVK) inherits it, so ~/bin/fps-cap.sh caps it like Steam games
-Exec=env MANGOHUD=1 "/home/ryha/Applications/EpicGamesLauncher-x86_64-d401d50542df407a9146a01b8693e2d7.AppImage" %U
+# EGL_PROTON_PIN: the launcher auto-upgraded to GE-Proton11-14 (2026-12-05) and Fortnite died in the lobby on it; 10-34 was stable
+Exec=env MANGOHUD=1 EGL_PROTON_PIN=GE-Proton10-34 "/home/ryha/Applications/EpicGamesLauncher-x86_64-d401d50542df407a9146a01b8693e2d7.AppImage" %U
 Icon=appimage-epic-games-launcher
 Terminal=false
 Comment=Epic Games Launcher
