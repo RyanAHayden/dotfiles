@@ -8,7 +8,7 @@ mirror)
 	hint=$'\n\nClick: display menu (SUPER+P)\nRight-click: TV on/off'
 	mode=$(jq -r '"\(.width)x\(.height) @ \(.refreshRate | round)Hz"' <<<"$tv")
 	if [ "$(jq -r .disabled <<<"$tv")" = true ]; then icon=󰶐 tip="TV off"$'\n'"Only the LG is on"
-	elif [ -f "$HOME/.local/state/omarchy/toggles/hypr/dp1-off.lua" ]; then icon=󰎧 tip="Only TV"$'\n'"LG off · TV $mode"
+	elif [ -f "$HOME/.local/state/omarchy/toggles/hypr/dp1-off.lua" ]; then icon=󰔂 tip="Only TV"$'\n'"LG off · TV $mode"
 	elif [ "$(jq -r .mirrorOf <<<"$tv")" = none ]; then icon=󰔂 tip="TV extended"$'\n'"TV $mode · workspace 2"
 	else icon=󰆏 tip="TV mirroring the LG"$'\n'"TV $mode"
 	fi
