@@ -28,7 +28,7 @@
           "exec": "~/bin/bar-status.sh mirror",
           "id": "tv-mirror",
           "interval": 2,
-          "onClick": "~/bin/toggle-monitor-mirror.sh",
+          "onClick": "~/bin/display-menu",
           "onRightClick": "~/bin/toggle-tv-power.sh",
           "type": "command"
         },

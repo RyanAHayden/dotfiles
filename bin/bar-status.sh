@@ -3,12 +3,16 @@
 case "$1" in
 mirror)
 	# Live state, not the toggle's flag file: they can disagree (e.g. after a TV replug).
-	m=$(hyprctl monitors all -j | jq -r '.[] | select(.name == "HDMI-A-1") | if .disabled then "off" else .mirrorOf end')
-	if [ -z "$m" ]; then :
-	elif [ "$m" = "off" ]; then echo '{"text":"󰶐","tooltip":"TV output off (right-click to turn on)"}'
-	elif [ "$m" = "none" ]; then echo '{"text":"󰍺","tooltip":"TV extended (SUPER+CTRL+M to mirror, right-click to turn off)"}'
-	else echo '{"text":"󰍹","tooltip":"TV mirrored (SUPER+CTRL+M to extend, right-click to turn off)"}'
+	tv=$(hyprctl monitors all -j | jq -c '.[] | select(.name == "HDMI-A-1")')
+	[ -z "$tv" ] && exit 0 # TV unplugged: no icon
+	hint=$'\n\nClick: display menu (SUPER+P)\nRight-click: TV on/off'
+	mode=$(jq -r '"\(.width)x\(.height) @ \(.refreshRate | round)Hz"' <<<"$tv")
+	if [ "$(jq -r .disabled <<<"$tv")" = true ]; then icon=󰶐 tip="TV off"$'\n'"Only the LG is on"
+	elif [ -f "$HOME/.local/state/omarchy/toggles/hypr/dp1-off.lua" ]; then icon=󰎧 tip="Only TV"$'\n'"LG off · TV $mode"
+	elif [ "$(jq -r .mirrorOf <<<"$tv")" = none ]; then icon=󰔂 tip="TV extended"$'\n'"TV $mode · workspace 2"
+	else icon=󰆏 tip="TV mirroring the LG"$'\n'"TV $mode"
 	fi
+	jq -nc --arg t "$icon" --arg tip "$tip$hint" '{text: $t, tooltip: $tip}'
 	;;
 focus)
 	[ -f "$HOME/.local/state/omarchy/toggles/hypr/focus-lock.lua" ] &&
