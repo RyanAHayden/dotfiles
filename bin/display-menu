@@ -15,10 +15,20 @@ dp1_on() {
 	sleep 1
 }
 
-tv_label="Turn second monitor off"
-tv_off && tv_label="Turn second monitor on"
+# Icons (Nerd Font): copy, monitor-multiple, 1-box, 2-box, check, close.
+I_DUP=$'\U000F018F' I_EXT=$'\U000F037A' I_ONE=$'\U000F03A4' I_TWO=$'\U000F03A7' I_ON=$'\U000F012C' I_OFF=$'\U000F0156'
 
-choice=$(omarchy menu select Display "Duplicate" "Extend" "Only screen 1" "Only screen 2" "$tv_label") || exit 0
+if [ -f "$DP1_OFF" ]; then active="Only screen 2"
+elif tv_off; then active="Only screen 1"
+elif mirrored; then active="Duplicate"
+else active="Extend"; fi
+
+row() { [ "$2" = "$active" ] && printf '%s\t%s\tActive' "$1" "$2" || printf '%s\t%s' "$1" "$2"; }
+choice=$(omarchy menu select Display \
+	"$(row "$I_DUP" Duplicate)" "$(row "$I_EXT" Extend)" \
+	"$(row "$I_ONE" "Only screen 1")" "$(row "$I_TWO" "Only screen 2")" \
+	"$(tv_off && echo "$I_OFF" || echo "$I_ON")"$'\t'"Second monitor") || exit 0
+choice=${choice%%$'\t'*} # drop the "Active" subtext
 
 case "$choice" in
 Duplicate)
@@ -44,5 +54,5 @@ Extend)
 	echo 'hl.monitor({ output = "DP-1", disabled = true })' >"$DP1_OFF"
 	hyprctl reload >/dev/null
 	;;
-Turn*) dp1_on; ~/bin/toggle-tv-power.sh ;; # never leave zero monitors
+"Second monitor") dp1_on; ~/bin/toggle-tv-power.sh ;; # never leave zero monitors
 esac
