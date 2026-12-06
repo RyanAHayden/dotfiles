@@ -10,23 +10,34 @@
 # The service runs a root-owned copy: sudo install -m755 ~/dotfiles/bin/pin-monitors /usr/local/bin/
 set -eu
 
-for c in /sys/class/drm/card*-*; do
+# Lockdown (Secure Boot, lockdown=integrity) blocks debugfs writes (edid_override, link_settings),
+# so the EDID goes in via drm.edid_firmware, loaded from a runtime-only firmware dir.
+fw=/run/pin-monitors
+fw_param=/sys/module/firmware_class/parameters/path
+edid_param=/sys/module/drm/parameters/edid_firmware
+
+if [[ ${1:-} == off ]]; then
+  printf '' > "$edid_param"  # clear before detect or the probe reloads the pinned EDID
+  for c in /sys/class/drm/card*-*; do
+    [[ ${c##*/} == *Writeback* ]] || echo detect > "$c/status"
+  done
+  exit 0
+fi
+
+mkdir -p "$fw"
+printf '%s' "$fw" > "$fw_param"
+pins=()
+for c in /sys/class/drm/card*-DP-*; do
   name=${c##*/}; conn=${name#*-}
-  [[ $conn == Writeback* ]] && continue
-  dbg=/sys/kernel/debug/dri/$(basename "$(readlink -f "$c/device/device")")/$conn
-  if [[ ${1:-} == off ]]; then
-    [[ -e $dbg/edid_override ]] && printf reset > "$dbg/edid_override"  # kernel rejects a trailing newline; reset before detect or the probe rereads the override
-    echo detect > "$c/status"
-    continue
-  fi
-  [[ $conn == DP-* && $(cat "$c/status") == connected ]] || continue
-  cat "$c/edid" > "$dbg/edid_override"
-  echo on > "$c/status"
-  # A pinned connector never sees the monitor's power-on hotplug, so the link retrains on its own
-  # and falls back to HBR2 -> 4K@240 doesn't fit ("err 28", no signal). Pin the verified lanes/rate too.
-  if [[ -e $dbg/link_settings ]]; then
-    ls=$(awk '/^Verified/{print $2, $3}' "$dbg/link_settings")
-    [[ -n $ls ]] && printf '%s' "$ls" > "$dbg/link_settings" && echo "pinned link $ls"
-  fi
-  echo "pinned $name"
+  [[ $(cat "$c/status") == connected ]] || continue
+  cat "$c/edid" > "$fw/$conn.bin"
+  pins+=("$conn:$conn.bin")
 done
+(IFS=,; printf '%s' "${pins[*]}" > "$edid_param")
+for p in "${pins[@]}"; do
+  c=$(echo /sys/class/drm/card*-"${p%%:*}")
+  echo on > "$c/status"
+  echo "pinned ${c##*/}"
+done
+# ponytail: link_settings pin (HBR2 fallback after sleep, "err 28") dropped: debugfs is locked down.
+# Use Super+Ctrl+Alt+M "Wake display" or re-pin if 4K@240 loses signal after sleep.
