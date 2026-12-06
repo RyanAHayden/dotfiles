@@ -46,7 +46,7 @@ pads)
 		text+="$g" tip+="Pad $n: $lvl ($st)\n"
 		f="$state/${b##*/}"
 		if [[ $lvl =~ ^(Low|Critical)$ ]] && [ "$(cat "$f" 2>/dev/null)" != "$lvl" ]; then
-			notify-send -u "$([ "$lvl" = Critical ] && echo critical || echo normal)" "Controller battery $lvl" "Pad $n needs charging"
+			omarchy-notification-send -g 󰂃 -u "$([ "$lvl" = Critical ] && echo critical || echo normal)" "Controller battery $lvl" "Pad $n needs charging"
 		fi
 		echo "$lvl" >"$f"
 	done
