@@ -79,7 +79,7 @@ it's a normal Ctrl+V.
 ### Steam
 
 Steam's desktop setup lives in [steam](https://github.com/RyanAHayden/steam) (`~/steam`, set up by `setup.sh` when
-you answer yes). That covers `steam-launch`, the Steam button's Gaming Mode, Decky, PartyDeck and `gamepad-stay-awake`;
+you answer yes). That covers `/usr/bin/steam` (Steam's own `GDK_SCALE=1` and extest), the Steam button's Gaming Mode, Decky, PartyDeck and `gamepad-stay-awake`;
 its README explains each one. What stays here: the Steam window rules and the Big Picture → Gaming Mode hook in
 `.config/hypr/hyprland.lua`, `gamepad-stay-awake` in `autostart.lua`, and SUPER+SHIFT+G in `bindings.lua`.
 
