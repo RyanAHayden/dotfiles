@@ -97,10 +97,10 @@ if require("hypr.laptop") then
 	o.bind("XF86LaunchA", "Screenshot", "omarchy-capture-screenshot")
 end
 
--- Brightness controls
-o.bind("F23", "Brightness down 5%", "~/bin/omarchy-brightness-display -5")
+-- Brightness controls (F23 by keycode: xkeyboard-config 2.49 maps it to XF86TouchpadOff)
+o.bind("code:201", "Brightness down 5%", "~/bin/omarchy-brightness-display -5")
 o.bind("F24", "Brightness up 5%", "~/bin/omarchy-brightness-display +5")
-o.bind("SHIFT + F23", "Brightness down 25%", "~/bin/omarchy-brightness-display -25")
+o.bind("SHIFT + code:201", "Brightness down 25%", "~/bin/omarchy-brightness-display -25")
 o.bind("SHIFT + F24", "Brightness up 25%", "~/bin/omarchy-brightness-display +25")
 
 -- Crosshair
