@@ -1,0 +1,19 @@
+#!/bin/bash
+# Extract archives with 7z into a folder named after each one (Dolphin right-click > Extract here (7z)).
+# Multi-part sets: select any or all parts; only the first part is extracted, 7z picks up the rest.
+for f in "$@"; do
+  n=$(basename "$f")
+  case "${n,,}" in
+    *.part1.rar|*.part01.rar|*.part001.rar) d=${n%.part*} ;;
+    *.*.001) d=${n%.*.001} ;;
+    *.part[0-9]*.rar|*.r[0-9][0-9]|*.z[0-9][0-9]|*.[0-9][0-9][0-9]) continue ;;  # later parts
+    *.tar.*) d=${n%.tar.*} ;;
+    *) d=${n%.*} ;;
+  esac
+  out="$(dirname "$f")/$d"
+  if log=$(7z x -y -o"$out" -- "$f" 2>&1); then
+    notify-send -i archive-extract "Extracted" "$n → $d/"
+  else
+    notify-send -u critical -i dialog-error "Extract failed: $n" "$(tail -n 5 <<<"$log")"
+  fi
+done
