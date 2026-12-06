@@ -13,6 +13,11 @@ for f in "$@"; do
     *) d=${n%.*} ;;
   esac
   out="$(dirname "$f")/$d"
+  # a second click while this archive is still extracting would write the same files twice and fail
+  exec {lock}>"${XDG_RUNTIME_DIR:-/tmp}/extract-here-$(realpath -- "$f" | md5sum | cut -c1-16).lock"
+  if ! flock -n "$lock"; then
+    notify-send -u critical -i archive-extract "Already extracting $n"; continue
+  fi
   log=$(mktemp)
   id=$(notify-send -p -u critical -i archive-extract "Extracting $n" "0%")
   # 7z redraws progress with backspaces; split on them and update when the percent changes
@@ -27,4 +32,5 @@ for f in "$@"; do
     notify-send -r "$id" -u critical -i dialog-error "Extract failed: $n" "$(tail -n 5 "$log")"
   fi
   rm -f "$log"
+  exec {lock}>&-
 done
