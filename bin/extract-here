@@ -1,7 +1,8 @@
 #!/bin/bash
 # Extract archives with 7z into a folder named after each one (Dolphin right-click > Extract here (7z)).
 # Multi-part sets: select any or all parts; only the first part is extracted, 7z picks up the rest.
-# Progress shows as one notification updated in place, replaced by the result.
+# Progress shows as one notification updated in place, replaced by the result. Critical urgency: the only
+# notify-send kind the Omarchy shell lets through Do Not Disturb (Delivery.js bypassesQuiet).
 for f in "$@"; do
   n=$(basename "$f")
   case "${n,,}" in
@@ -13,15 +14,15 @@ for f in "$@"; do
   esac
   out="$(dirname "$f")/$d"
   log=$(mktemp)
-  id=$(notify-send -p -t 0 -i archive-extract "Extracting $n" "0%")
+  id=$(notify-send -p -u critical -i archive-extract "Extracting $n" "0%")
   # 7z redraws progress with backspaces; split on them and update when the percent changes
   7z x -y -bso0 -bsp1 -o"$out" -- "$f" 2>"$log" | stdbuf -o0 tr '\b' '\n' | grep --line-buffered -o '[0-9]*%' |
     while read -r p; do
       [ "$p" = "$last" ] && continue; last=$p
-      notify-send -r "$id" -t 0 -h "int:value:${p%\%}" -i archive-extract "Extracting $n" "$p"
+      notify-send -r "$id" -u critical -h "int:value:${p%\%}" -i archive-extract "Extracting $n" "$p"
     done
   if [ "${PIPESTATUS[0]}" -eq 0 ]; then
-    notify-send -r "$id" -i archive-extract "Extracted" "$n → $d/"
+    notify-send -r "$id" -u critical -i archive-extract "Extracted" "$n → $d/"
   else
     notify-send -r "$id" -u critical -i dialog-error "Extract failed: $n" "$(tail -n 5 "$log")"
   fi
