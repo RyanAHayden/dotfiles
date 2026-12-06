@@ -19,11 +19,8 @@
 -- hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1.6 })
 
 -- GTK and XWayland scale, a whole number (Omarchy sets 2 until a scale is
--- chosen in the panel, then follows the lowest monitor scale). Pinned to 1: Steam (XWayland) multiplies it by its
--- own Interface scale, and its 1.25 suits both LG dual modes only at GDK_SCALE=1. A 2 from anything that started
--- Steam directly made it 2.5x. Re-pinned after the monitor panel's apply/save (load, hotplug, panel changes), which
--- set it again. X11-only GTK apps draw at 1x (small at 4K); native Wayland apps don't use it.
--- (set at the end of hyprland.lua, after Omarchy's monitor panel loads from toggles.lua)
+-- chosen in the panel, then follows the lowest monitor scale).
+-- hl.env("GDK_SCALE", "1")
 
 -- Keep a monitor off, such as the phantom output an Apple 6K XDR can show.
 -- hl.monitor({ output = "DP-3", disabled = true })
@@ -101,6 +98,7 @@ local function lg_dual_mode_scale()
     panel_scale(scale)
     f = io.open(lg_state, "w")
     if f then f:write(scale, " ", base); f:close() end
+    hl.env("GDK_SCALE", tostring(math.floor(scale + 0.5)))
     hl.monitor({ output = "DP-1", mode = "preferred", position = "auto", scale = scale })
   end
 end
