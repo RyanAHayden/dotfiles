@@ -66,6 +66,8 @@ def steam_starting():
     """True while the newest steam process is younger than STEAM_SETTLE: its startup burst of GUIDE_LINE would
     otherwise reopen Gaming Mode right after gaming-mode brings desktop Steam back."""
     pid = subprocess.run(["pgrep", "-n", "-x", "steam"], capture_output=True, text=True).stdout.strip()
+    if not pid:
+        return True  # between the stop/start cycles Steam runs through while it starts or updates
     try:
         with open(f"/proc/{pid}/stat") as f:
             start = int(f.read().rsplit(")", 1)[1].split()[19]) / os.sysconf("SC_CLK_TCK")
@@ -199,7 +201,10 @@ def main():
                     os.close(fd) if axes is None else d.close()
 
             # ponytail: polled each pass (puck reports wake the loop ~200/s while held, else every POLL s)
-            if any(GUIDE_LINE in l for l in guide_log.lines()) and not steam_starting() and not in_game():
+            # Only with real pad input just now: Steam also logs GUIDE_LINE unpressed (at start, past STEAM_SETTLE,
+            # and while shutting down), and Gaming Mode then brings desktop Steam back when it closes.
+            if (any(GUIDE_LINE in l for l in guide_log.lines()) and time.monotonic() - last < 3
+                    and not steam_starting() and not in_game()):
                 open_gaming_mode()
 
             if held and not ours():
