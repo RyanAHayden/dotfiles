@@ -27,6 +27,16 @@ require("hypr.autostart")
 -- Toggle config flags dynamically.
 require("default.hypr.toggles")
 
+-- GDK_SCALE pinned to 1 (why: hypr/monitors.lua). After toggles, which loads the monitor panel that sets it.
+hl.env("GDK_SCALE", "1")
+local ms = o.monitor_settings
+if ms then
+  for _, k in ipairs({ "apply", "update_gdk_scale" }) do
+    local f = ms[k]
+    if f then ms[k] = function(...) f(...); hl.env("GDK_SCALE", "1") end end
+  end
+end
+
 -- Add any other personal Hyprland configuration below.
 -- o.window("qemu", { workspace = "5" })
 
@@ -42,10 +52,10 @@ require("default.hypr.toggles")
 -- Override Steam's own minimum window size so it can be resized smaller
 -- than its built-in floor.
 o.window({ class = "steam" }, { min_size = { 100, 100 } })
--- Steam's UI scale = GDK_SCALE (1 or 2 by LG dual mode) x its own Settings > Interface scale, and
--- it ignores STEAM_FORCE_DESKTOPUI_SCALING. So every launcher pins GDK_SCALE=1 via steam-launch
--- (also preloads extest for the controller cursor): the SUPER+SHIFT+G bind and steam.desktop (a copy of the
--- stock one with Exec=steam-launch; re-copy if it changes). Both are in github.com/RyanAHayden/steam (~/steam).
+-- Steam's UI scale = GDK_SCALE x its own Settings > Interface scale, and it ignores
+-- STEAM_FORCE_DESKTOPUI_SCALING. The session's GDK_SCALE is pinned to 1 (below, after toggles; why in
+-- hypr/monitors.lua), so whatever starts Steam gets the same size. Launchers still go through steam-launch for
+-- extest (github.com/RyanAHayden/steam, ~/steam).
 -- One Interface scale for both LG dual modes: 1.25 (Steam Settings > Interface; a bit small at 4K, a bit big at 1080p).
 -- Steam scales only at start, so a per-mode scale needs a restart on every switch.
 
