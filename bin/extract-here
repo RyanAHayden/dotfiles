@@ -1,8 +1,9 @@
 #!/bin/bash
 # Extract archives with 7z into a folder named after each one (Dolphin right-click > Extract here (7z)).
 # Multi-part sets: select any or all parts; only the first part is extracted, 7z picks up the rest.
-# Progress shows as one notification updated in place, replaced by the result. Critical urgency: the only
-# notify-send kind the Omarchy shell lets through Do Not Disturb (Delivery.js bypassesQuiet).
+# Progress shows as one notification updated in place, replaced by the result. Sent like Omarchy's layout
+# toggle (omarchy-notification-send = app omarchy-action, which gets through Do Not Disturb): progress is
+# sticky, success fades after the low-urgency 5s, failure is critical and stays.
 for f in "$@"; do
   n=$(basename "$f")
   case "${n,,}" in
@@ -16,23 +17,20 @@ for f in "$@"; do
   # a second click while this archive is still extracting would write the same files twice and fail
   exec {lock}>"${XDG_RUNTIME_DIR:-/tmp}/extract-here-$(realpath -- "$f" | md5sum | cut -c1-16).lock"
   if ! flock -n "$lock"; then
-    notify-send -u critical -i archive-extract "Already extracting $n"; continue
+    omarchy-notification-send -i archive-extract "Already extracting $n"; continue
   fi
   log=$(mktemp)
-  id=$(notify-send -p -u critical -i archive-extract "Extracting $n" "0%")
+  id=$(omarchy-notification-send -p --sticky -i archive-extract "Extracting $n" "0%")
   # 7z redraws progress with backspaces; split on them and update when the percent changes
   7z x -y -bso0 -bsp1 -o"$out" -- "$f" 2>"$log" | stdbuf -o0 tr '\b' '\n' | grep --line-buffered -o '[0-9]*%' |
     while read -r p; do
       [ "$p" = "$last" ] && continue; last=$p
-      notify-send -r "$id" -u critical -h "int:value:${p%\%}" -i archive-extract "Extracting $n" "$p"
+      omarchy-notification-send -r "$id" --sticky -i archive-extract "Extracting $n" "$p"
     done
   if [ "${PIPESTATUS[0]}" -eq 0 ]; then
-    notify-send -r "$id" -u critical -i archive-extract "Extracted" "$n → $d/"
-    # critical never times out in the shell (-t ignored), so close it ourselves; failures stay up
-    (sleep 4; gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
-      --method org.freedesktop.Notifications.CloseNotification "$id" >/dev/null) &
+    omarchy-notification-send -r "$id" -i archive-extract "Extracted" "$n → $d/"
   else
-    notify-send -r "$id" -u critical -i dialog-error "Extract failed: $n" "$(tail -n 5 "$log")"
+    omarchy-notification-send -r "$id" -u critical -i dialog-error "Extract failed: $n" "$(tail -n 5 "$log")"
   fi
   rm -f "$log"
   exec {lock}>&-
