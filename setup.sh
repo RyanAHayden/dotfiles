@@ -1,7 +1,6 @@
 #!/bin/bash
-# Sets up this machine from the dotfiles: stows them, installs the apps and services they expect, and the limine
-# boot menu theme (README.md lists it all). Asks its questions first, then runs unattended.
-# Safe to re-run any time (e.g. after `omarchy refresh limine`).
+# Sets up this machine from the dotfiles: stows them and installs the apps and services they expect (README.md
+# lists it all). Asks its questions first, then runs unattended. Safe to re-run any time.
 set -euo pipefail
 
 # runs as you (it sudo's the system steps itself). Not re-exec'd as $SUDO_USER: sudo already dropped the desktop
@@ -173,34 +172,6 @@ fi
 echo "==> menu: Remove rows only show when searching inside Remove (post-update hook re-patches after updates)"
 "$DOTFILES/.config/omarchy/hooks/post-update.d/hide-remove-from-search"
 omarchy-restart-shell >/dev/null 2>&1 || true
-
-# Only where Limine boots the machine: the M3 boots m1n1 -> U-Boot with no /boot/limine.conf, and the grep failing
-# there stopped setup (set -e) before everything below it
-if sudo test -f /boot/limine.conf; then
-  # Fortnite's anti-cheat refuses to launch without kexec off, and checks /proc/cmdline for the IOMMU words
-  # (AMD-Vi is already on in DMA-FQ mode; intel_iommu=on is a no-op on AMD, there only to pass the check)
-  echo "==> kernel cmdline: kexec off, iommu words"
-  # rebuild the UKI only when a file changed; before the theme step, in case limine-update rewrites the header
-  cmdline_changed=
-  for f in 99-kexec-disabled.conf 99-iommu.conf; do
-    if ! cmp -s "$DOTFILES/etc/limine-entry-tool.d/$f" "/etc/limine-entry-tool.d/$f"; then
-      sudo install -Dm644 "$DOTFILES/etc/limine-entry-tool.d/$f" "/etc/limine-entry-tool.d/$f"
-      cmdline_changed=1
-    fi
-  done
-  if [ -n "$cmdline_changed" ]; then
-    sudo limine-update
-    later+=("Reboot: kernel cmdline changed")
-  fi
-
-  echo "==> limine boot menu theme"
-  entries_line=$(sudo grep -n "^/" /boot/limine.conf | head -1 | cut -d: -f1)
-  sudo bash -c "
-    tail -n +$entries_line /boot/limine.conf > /tmp/limine-entries.conf
-    cat '$DOTFILES/etc/limine/theme-header.conf' /tmp/limine-entries.conf > /boot/limine.conf
-    rm /tmp/limine-entries.conf
-  "
-fi
 
 if ! omarchy-hw-laptop; then # desktop only (laptop mode, as in .config/hypr/laptop.lua)
   echo "==> passwordless reboot-to-windows (efibootmgr --bootnext 0001)"

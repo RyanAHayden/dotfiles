@@ -4,10 +4,10 @@ Use at your own risk.
 
 ## Setup
 
-`./setup.sh` - safe to re-run (e.g. after `omarchy refresh limine`). It asks its questions (Steam, then your sudo password) up front and runs unattended after that. It:
+`./setup.sh` - safe to re-run. It asks its questions (Steam, then your sudo password) up front and runs unattended after that. It:
 
 - stows everything with `--adopt`, so existing files get pulled in as git changes; the end lists them with the command to put the repo's versions back
-- installs the [ryha-omarchy theme](https://github.com/RyanAHayden/ryha-omarchy-theme) and the limine boot menu theme. Omarchy's own boot splash and login screen (greetd) take their colors from the theme; they have no logo or idle settings of their own (the old Plymouth logo and SDDM theme are gone with them)
+- installs the [ryha-omarchy theme](https://github.com/RyanAHayden/ryha-omarchy-theme). Omarchy's boot menu (systemd-boot), boot splash and login screen (greetd) are its own; the splash and login screen take their colors from the theme (the old Limine theme, Plymouth logo and SDDM theme are gone with them)
 - sets up Zen from [zen](https://github.com/RyanAHayden/zen) (cloned to `~/zen`), the same prefs, mods, shortcuts and extensions hypr-mac uses
 - sets up Vencord from [vencord](https://github.com/RyanAHayden/vencord) (cloned to `~/vencord`): patches it into Discord and stows its settings (Discord's minimum window size off)
 - stows the LazyVim config from [nvim](https://github.com/RyanAHayden/nvim) (cloned to `~/nvim`) into `~/.config/nvim`, shared with hypr-mac
@@ -82,6 +82,13 @@ Steam's desktop setup lives in [steam](https://github.com/RyanAHayden/steam) (`~
 you answer yes). That covers `/usr/bin/steam` (Steam's own `GDK_SCALE=1` and extest), the Steam button's Gaming Mode, Decky, PartyDeck and `gamepad-stay-awake`;
 its README explains each one. What stays here: the Steam window rules and the Big Picture → Gaming Mode hook in
 `.config/hypr/hyprland.lua`, `gamepad-stay-awake` in `autostart.lua`, and SUPER+SHIFT+G in `bindings.lua`.
+
+### Fortnite (Easy Anti-Cheat)
+
+Needs Omarchy Secure Boot (`omarchy-boot-secure enable`; steps and TPM unlock in `etc/initcpio/README.md`). EAC only
+accepts distro Secure Boot keys, and checks the kernel command line for kexec off and IOMMU, which Omarchy Secure Boot
+adds to every boot entry itself (`lockdown=integrity iommu.passthrough=0 intel_iommu=on
+sysctl.kernel.kexec_load_disabled=1`).
 
 ### Stretched res
 

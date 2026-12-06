@@ -1,4 +1,3 @@
---ignore='limine'
 --ignore='^/etc$'
 --ignore='^/README\.md$'
 --ignore='^/setup\.sh$'
