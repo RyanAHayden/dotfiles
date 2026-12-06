@@ -38,6 +38,11 @@ cd "$DOTFILES"
 # the end can list just those (not edits that were already there)
 changed() { git -C "$DOTFILES" status --porcelain -z --untracked-files=no | while IFS= read -r -d "" e; do echo "$(git -C "$DOTFILES" hash-object "${e:3}" 2>/dev/null) ${e:3}"; done; }
 before=$(changed)
+# Omarchy's settings save rewrites a stowed link as an absolute one (shell.json did): same file, but stow refuses
+# it as not its own, so put back stow's relative link first
+find ~/.config ~/.local -lname "$DOTFILES/*" 2>/dev/null | while read -r l; do
+  ln -sfn "$(realpath -s --relative-to="$(dirname "$l")" "$(readlink "$l")")" "$l"
+done
 stow . --adopt
 # .local is stowed separately (rooted at .local/, .stowrc ignores it in the
 # main pass) so stow never sees the top-level bin/ package while placing
