@@ -1,7 +1,7 @@
 #!/bin/bash
-# Sets up this machine from the dotfiles: stows them, installs the apps and services they expect, and the sddm,
-# boot logo and limine themes (README.md lists it all). Asks its questions first, then runs unattended.
-# Safe to re-run any time (e.g. after `omarchy refresh sddm`/`omarchy refresh limine`).
+# Sets up this machine from the dotfiles: stows them, installs the apps and services they expect, and the limine
+# boot menu theme (README.md lists it all). Asks its questions first, then runs unattended.
+# Safe to re-run any time (e.g. after `omarchy refresh limine`).
 set -euo pipefail
 
 # runs as you (it sudo's the system steps itself). Not re-exec'd as $SUDO_USER: sudo already dropped the desktop
@@ -164,26 +164,11 @@ for m in $(sed -n 's/^MimeType=//p' "$DOTFILES/.local/share/applications/dolphin
   xdg-mime default dolphin-archive.desktop "$m"
 done
 
-echo "==> sddm theme (omarchy-red)"
-sudo cp -rT "$DOTFILES/etc/sddm-themes/omarchy-red" /usr/share/sddm/themes/omarchy-red
-sudo cp "$DOTFILES/etc/sddm.conf.d/10-theme.conf" /etc/sddm.conf.d/10-theme.conf
-
-echo "==> sddm greeter idle: screen off at 5 min (burn-in protection), laptop on battery suspends at 15"
-sudo pacman -S --needed --noconfirm hypridle
-sudo install -Dm644 "$DOTFILES/etc/sddm/hyprland.lua" /etc/sddm/hyprland.lua
-sudo install -Dm644 "$DOTFILES/etc/sddm/hypridle.conf" /etc/sddm/hypridle.conf
-sudo install -Dm755 "$DOTFILES/etc/sddm/idle-suspend" /etc/sddm/idle-suspend
-sudo install -Dm644 "$DOTFILES/etc/sddm.conf.d/99-zz-greeter-idle.conf" /etc/sddm.conf.d/99-zz-greeter-idle.conf
-
 echo "==> no window titlebars (Omarchy 4.6 adds buttons to every floating window; it skips them when the plugin is missing)"
 if pacman -Q omarchy-hyprland-titlebars &>/dev/null; then
   sudo pacman -Rns --noconfirm omarchy-hyprland-titlebars
   hyprctl reload >/dev/null 2>&1 || true
 fi
-
-echo "==> boot logo (plymouth, via ryha-omarchy theme)"
-sudo install -m644 "$(omarchy-theme-dir ryha-omarchy)/unlock.png" /usr/share/plymouth/themes/omarchy/logo.png
-omarchy update boot splash
 
 echo "==> menu: Remove rows only show when searching inside Remove (post-update hook re-patches after updates)"
 "$DOTFILES/.config/omarchy/hooks/post-update.d/hide-remove-from-search"

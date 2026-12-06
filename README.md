@@ -4,10 +4,10 @@ Use at your own risk.
 
 ## Setup
 
-`./setup.sh` - safe to re-run (e.g. after `omarchy refresh sddm` / `omarchy refresh limine`). It asks its questions (Steam, then your sudo password) up front and runs unattended after that. It:
+`./setup.sh` - safe to re-run (e.g. after `omarchy refresh limine`). It asks its questions (Steam, then your sudo password) up front and runs unattended after that. It:
 
 - stows everything with `--adopt`, so existing files get pulled in as git changes; the end lists them with the command to put the repo's versions back
-- installs the [ryha-omarchy theme](https://github.com/RyanAHayden/ryha-omarchy-theme), its plymouth boot logo, the limine boot menu theme and the sddm theme (+ greeter screen-off when idle)
+- installs the [ryha-omarchy theme](https://github.com/RyanAHayden/ryha-omarchy-theme) and the limine boot menu theme. Omarchy's own boot splash and login screen (greetd) take their colors from the theme; they have no logo or idle settings of their own (the old Plymouth logo and SDDM theme are gone with them)
 - sets up Zen from [zen](https://github.com/RyanAHayden/zen) (cloned to `~/zen`), the same prefs, mods, shortcuts and extensions hypr-mac uses
 - sets up Vencord from [vencord](https://github.com/RyanAHayden/vencord) (cloned to `~/vencord`): patches it into Discord and stows its settings (Discord's minimum window size off)
 - stows the LazyVim config from [nvim](https://github.com/RyanAHayden/nvim) (cloned to `~/nvim`) into `~/.config/nvim`, shared with hypr-mac
@@ -25,11 +25,11 @@ Extra packages: `omarchy pkg add wiremix mangohud` (setup.sh installs both)
 Discord theme (Vencord):
 `https://raw.githubusercontent.com/refact0r/system24/refs/heads/main/theme/flavors/system24-auto.theme.css`
 
-### sddm password at login (advanced)
+### Password at login (advanced)
 
-`./etc/setup-login-password.sh` - run this yourself after the disk-encryption/TPM2/secure-boot
+`omarchy system login $USER --no-autologin` - run this yourself after the disk-encryption/TPM2/secure-boot
 setup (see `etc/initcpio/README.md`). That setup removes the LUKS passphrase prompt, so this makes
-sure sddm still asks for a password instead of autologging in.
+sure the login screen still asks for a password instead of signing you in by itself.
 
 ## Remote access
 
