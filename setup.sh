@@ -40,7 +40,8 @@ changed() { git -C "$DOTFILES" status --porcelain -z --untracked-files=no | whil
 before=$(changed)
 # Omarchy's settings save rewrites a stowed link as an absolute one (shell.json did): same file, but stow refuses
 # it as not its own, so put back stow's relative link first
-find ~/.config ~/.local -lname "$DOTFILES/*" 2>/dev/null | while read -r l; do
+# (|| true: find fails on any unreadable dir, e.g. a dead FUSE mount, which stopped setup with no message)
+{ find ~/.config ~/.local -lname "$DOTFILES/*" 2>/dev/null || true; } | while read -r l; do
   ln -sfn "$(realpath -s --relative-to="$(dirname "$l")" "$(readlink "$l")")" "$l"
 done
 stow . --adopt
