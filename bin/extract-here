@@ -28,6 +28,9 @@ for f in "$@"; do
     done
   if [ "${PIPESTATUS[0]}" -eq 0 ]; then
     notify-send -r "$id" -u critical -i archive-extract "Extracted" "$n → $d/"
+    # critical never times out in the shell (-t ignored), so close it ourselves; failures stay up
+    (sleep 4; gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+      --method org.freedesktop.Notifications.CloseNotification "$id" >/dev/null) &
   else
     notify-send -r "$id" -u critical -i dialog-error "Extract failed: $n" "$(tail -n 5 "$log")"
   fi
