@@ -35,4 +35,7 @@ fi
 
 echo "$new" >"$DIR/$g.tmp" && mv "$DIR/$g.tmp" "$DIR/$g"
 [ "$new" = 0 ] && label="uncapped" || label="$new fps"
-omarchy-notification-send -u low "Frame cap: $label" "$g"
+# replace the last toast instead of stacking one per press (same as omarchy's layout toggle)
+id_file="${XDG_RUNTIME_DIR:-/tmp}/fps-cap-notification"
+last=$(cat "$id_file" 2>/dev/null)
+omarchy-notification-send -p -r "${last:-0}" -u low "Frame cap: $label" "$g" >"$id_file"
