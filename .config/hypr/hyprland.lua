@@ -43,9 +43,9 @@ require("default.hypr.toggles")
 -- than its built-in floor.
 o.window({ class = "steam" }, { min_size = { 100, 100 } })
 -- Steam's UI scale = GDK_SCALE (1 or 2 by LG dual mode) x its own Settings > Interface scale, and
--- it ignores STEAM_FORCE_DESKTOPUI_SCALING. So every launcher pins GDK_SCALE=1 via ~/.local/bin/steam-launch
--- (also preloads extest for the controller cursor): the SUPER+SHIFT+G bind and
--- ~/.local/share/applications/steam.desktop (a copy of the stock one with Exec=steam-launch; re-copy if it changes).
+-- it ignores STEAM_FORCE_DESKTOPUI_SCALING. So every launcher pins GDK_SCALE=1 via steam-launch
+-- (also preloads extest for the controller cursor): the SUPER+SHIFT+G bind and steam.desktop (a copy of the
+-- stock one with Exec=steam-launch; re-copy if it changes). Both are in github.com/RyanAHayden/steam (~/steam).
 -- One Interface scale for both LG dual modes: 1.25 (Steam Settings > Interface; a bit small at 4K, a bit big at 1080p).
 -- Steam scales only at start, so a per-mode scale needs a restart on every switch.
 
@@ -165,9 +165,9 @@ hl.on("window.open", function(w)
 	end
 	if is_big_picture(w) then
 		-- The desktop's Big Picture (Steam Controller button, a pad's Guide, Steam's own button) becomes Gaming Mode:
-		-- Steam in gamescope, where the overlay works (bin/gaming-mode). Gaming Mode's own Steam is inside gamescope,
+		-- Steam in gamescope, where the overlay works (gaming-mode, from ~/steam). Gaming Mode's own Steam is inside gamescope,
 		-- not a Hyprland window, so this doesn't fire again.
-		hl.exec_cmd(os.getenv("HOME") .. "/bin/gaming-mode")
+		hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/gaming-mode")
 		fullscreen_later(w.address)
 	elseif w.class ~= "steam" and big_picture_on(w.workspace) then
 		local bp = big_picture_on(w.workspace)

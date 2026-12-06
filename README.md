@@ -4,7 +4,7 @@ Use at your own risk.
 
 ## Setup
 
-`./setup.sh` - safe to re-run (e.g. after `omarchy refresh sddm` / `omarchy refresh limine`). It:
+`./setup.sh` - safe to re-run (e.g. after `omarchy refresh sddm` / `omarchy refresh limine`). It asks its questions (Steam, then your sudo password) up front and runs unattended after that. It:
 
 - stows everything with `--adopt`, so existing files get pulled in as git changes; the end lists them with the command to put the repo's versions back
 - installs the [ryha-omarchy theme](https://github.com/RyanAHayden/ryha-omarchy-theme), its plymouth boot logo, the limine boot menu theme and the sddm theme (+ greeter screen-off when idle)
@@ -17,7 +17,7 @@ Use at your own risk.
 - sets dolphin as the file manager (archives open as folders, scripts run without a prompt)
 - installs sudoers rules for `reboot-to-windows` and `toggle-gpu-high.sh`
 - installs xpadneo (signed linux-omarchy-xpadneo) so GuliKit pads get Start/Back and rumble
-- builds [extest](https://github.com/Supreeeme/extest) (x86_64) so the Steam Controller trackpad moves the cursor on Hyprland; Steam launches through `steam-launch`, which preloads it
+- asks first whether to set up Steam (x86_64 only; default yes, or answer ahead with `STEAM=y`/`STEAM=n`). If yes, it clones [steam](https://github.com/RyanAHayden/steam) to `~/steam` and runs its setup: Steam, the desktop Gaming Mode (Steam button → Steam's Deck UI in gamescope), Decky Loader with its plugins, PartyDeck, `gamepad-stay-awake`, and extest for the Steam Controller cursor
 - reserves the Sunshine ports from the ephemeral range (avoids a bind EADDRINUSE crash loop)
 
 Extra packages: `omarchy pkg add wiremix mangohud` (setup.sh installs both)
@@ -75,6 +75,13 @@ that's in ssh sends an image copied here to the server's `/tmp` and pastes its p
 it's a normal Ctrl+V.
 
 ## Gaming
+
+### Steam
+
+Steam's desktop setup lives in [steam](https://github.com/RyanAHayden/steam) (`~/steam`, set up by `setup.sh` when
+you answer yes). That covers `steam-launch`, the Steam button's Gaming Mode, Decky, PartyDeck and `gamepad-stay-awake`;
+its README explains each one. What stays here: the Steam window rules and the Big Picture → Gaming Mode hook in
+`.config/hypr/hyprland.lua`, `gamepad-stay-awake` in `autostart.lua`, and SUPER+SHIFT+G in `bindings.lua`.
 
 ### Stretched res
 

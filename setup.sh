@@ -1,5 +1,6 @@
 #!/bin/bash
-# Deploys the sddm theme, boot logo, and limine theme onto the live system.
+# Sets up this machine from the dotfiles: stows them, installs the apps and services they expect, and the sddm,
+# boot logo and limine themes (README.md lists it all). Asks its questions first, then runs unattended.
 # Safe to re-run any time (e.g. after `omarchy refresh sddm`/`omarchy refresh limine`).
 set -euo pipefail
 
@@ -14,7 +15,17 @@ DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "==> dotfiles setup"
 
-# Unattended: the password is the only question, asked once here; sudo is kept fresh until the script exits.
+# Questions first, so everything after runs unattended. Answer ahead with an env var (STEAM=n ./setup.sh);
+# without a terminal the default is used.
+# Steam: Gaming Mode, Decky, PartyDeck (github.com/RyanAHayden/steam). The Steam client is x86_64 only.
+if omarchy-hw-x86; then
+  [ -z "${STEAM:-}" ] && [ -t 0 ] && read -rp "Set up Steam (Gaming Mode, Decky, PartyDeck)? [Y/n] " STEAM || true
+  case "${STEAM:-y}" in [Nn]*) STEAM=n ;; *) STEAM=y ;; esac
+else
+  STEAM=n
+fi
+
+# Unattended from here: the password is the last question, asked once here; sudo is kept fresh until the script exits.
 # Logins (gh, Tailscale) are skipped and listed at the end instead; git never stops to ask for credentials.
 sudo -v
 while sleep 60; do sudo -n true; kill -0 $$ 2>/dev/null || exit; done 2>/dev/null &
@@ -89,8 +100,6 @@ else
   [ -f "$apps/Spotify.desktop" ] || omarchy-webapp-install Spotify https://open.spotify.com/ \
     https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/spotify.png
 fi
-# Steam SUPER+SHIFT+G (Omarchy's installer picks the GPU's lib32 drivers first; it starts Steam once when done)
-command -v steam >/dev/null || omarchy install gaming steam
 
 echo "==> Syncthing (Arch's user unit: starts at login, no browser page)"
 # an old dotfiles override (removed) bound it to a mount that never exists, so it never ran; drop its stow link
@@ -128,6 +137,12 @@ echo "==> Obsidian (github.com/RyanAHayden/obsidian, shared with hypr-mac)"
 # also re-run it if a phone switches vim mode off in the synced vault
 [ -d ~/obsidian ] || git clone -q https://github.com/RyanAHayden/obsidian ~/obsidian
 ~/obsidian/setup.sh
+
+if [ "$STEAM" = y ]; then
+  echo "==> Steam (github.com/RyanAHayden/steam): Gaming Mode, Decky, PartyDeck, extest; SUPER+SHIFT+G"
+  [ -d ~/steam ] || git clone -q https://github.com/RyanAHayden/steam ~/steam
+  ~/steam/setup.sh
+fi
 
 echo "==> dolphin as file manager (hypr binds in .config/hypr/bindings.lua)"
 sudo pacman -S --needed --noconfirm dolphin
@@ -229,18 +244,6 @@ if ! omarchy-hw-laptop; then
   echo "==> Don't load MT7922 wifi on the desktop (ethernet; wedged card hangs shutdown/suspend)"
   # first install only, so the wifi toggle (bin/wifi-toggle) sticks
   [ -e /etc/modprobe.d/no-wifi.conf ] || sudo install -Dm644 "$DOTFILES/etc/modprobe.d/no-wifi.conf" /etc/modprobe.d/no-wifi.conf
-fi
-
-echo "==> extest (Steam Controller cursor on Hyprland, preloaded by .local/bin/steam-launch)"
-# x86_64 build: the Steam client is 64-bit, and AUR lib32-extest is 32-bit only; the repo pins i686 in .cargo/config.toml
-if [ ! -f ~/.local/lib/libextest64.so ]; then
-  command -v cargo >/dev/null || sudo pacman -S --needed --noconfirm rust
-  tmp=$(mktemp -d)
-  git clone -q --depth 1 https://github.com/Supreeeme/extest "$tmp" &&
-    git -C "$tmp" apply "$DOTFILES/patches/extest-size.patch" &&  # EXTEST_SIZE for Gaming Mode (bin/gaming-mode)
-    cargo build -q --release --manifest-path "$tmp/Cargo.toml" --target x86_64-unknown-linux-gnu &&
-    install -Dm755 "$tmp/target/x86_64-unknown-linux-gnu/release/libextest.so" ~/.local/lib/libextest64.so
-  rm -rf "$tmp"
 fi
 
 echo "==> reserve Sunshine ports from ephemeral range (avoids bind EADDRINUSE crash loop)"
