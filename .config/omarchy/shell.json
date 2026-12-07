@@ -140,7 +140,8 @@
   },
   "disabledPlugins": [
     "omarchy.battery",
-    "omarchy.wifiqr"
+    "omarchy.wifiqr",
+    "omarchy.clipboard"
   ],
   "dock": {
     "visibility": "off"
@@ -155,7 +156,13 @@
     },
     {
       "id": "io.voxtype.settings"
+    },
+    {
+      "id": "ryha.clipboard"
     }
   ],
-  "version": 1
+  "version": 1,
+  "cloneSourceRestores": [
+    "ryha.clipboard"
+  ]
 }
