@@ -144,6 +144,9 @@ end
 
 hl.on("window.open", function(w)
 	if is_nested_kwin(w) then
+		-- the pointer sat over a player's game (BO3): hide it after 3 s without mouse movement while PartyDeck runs
+		-- (pads don't count as movement); the close hook below puts it back
+		hl.config({ cursor = { inactive_timeout = 3 } })
 		-- Over Big Picture it must also take focus, or Steam keeps steering Big Picture with the controllers;
 		-- refocus once more after Steam settles. Big Picture gets fullscreen + focus back when it closes.
 		local fs = w.workspace and w.workspace.fullscreen_window
@@ -192,6 +195,7 @@ hl.on("window.open", function(w)
 end)
 
 hl.on("window.close", function(w)
+	if w and is_nested_kwin(w) then hl.config({ cursor = { inactive_timeout = 0 } }) end
 	local bp = w and over_big_picture[w.address]
 	if not bp then return end
 	over_big_picture[w.address] = nil
