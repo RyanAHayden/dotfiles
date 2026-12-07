@@ -1,0 +1,15 @@
+#!/bin/bash
+# omarchy-launch-browser, but the new window stays on the workspace you're on. Zen focuses its last window
+# (pulling you to that window's workspace) before opening the new one there; focus_on_activate rules don't stop it.
+ws=$(hyprctl activeworkspace -j | jq .id)
+wins() { hyprctl clients -j | jq -r '.[].address' | sort; }
+before=$(wins)
+omarchy-launch-browser "$@"
+for _ in $(seq 50); do  # ponytail: 5s poll for the new window
+  new=$(comm -13 <(echo "$before") <(wins) | head -1)
+  [[ -n $new ]] && break
+  sleep 0.1
+done
+[[ -n $new ]] || exit 0
+hyprctl dispatch "hl.dsp.window.move({workspace=\"$ws\", window=\"address:$new\"})" >/dev/null
+hyprctl dispatch "hl.dsp.focus({window=\"address:$new\"})" >/dev/null

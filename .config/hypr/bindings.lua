@@ -36,7 +36,7 @@ hl.unbind("SUPER + ALT + SPACE")
 o.bind("SUPER + ALT + SPACE", "Dictate", "omarchy dictation toggle") -- whichever backend is installed (superwhisper/voxtype)
 
 hl.unbind("SUPER + SHIFT + RETURN") -- was: Browser
-o.bind("SUPER + SHIFT + RETURN", "Browser (Blank window)", "omarchy-launch-browser --blank-window")
+o.bind("SUPER + SHIFT + RETURN", "Browser (Blank window)", "~/bin/browser-here --blank-window")
 
 hl.unbind("SUPER + SHIFT + F") -- was: nautilus
 o.bind("SUPER + SHIFT + F", "File manager", "uwsm-app -- dolphin --new-window")
@@ -47,10 +47,10 @@ o.bind(
 	'uwsm-app -- dolphin --new-window "$(omarchy-cmd-terminal-cwd)"'
 )
 hl.unbind("SUPER + SHIFT + B") -- was: Browser
-o.bind("SUPER + SHIFT + B", "Browser", "omarchy-launch-browser")
+o.bind("SUPER + SHIFT + B", "Browser", "~/bin/browser-here")
 
 hl.unbind("SUPER + SHIFT + ALT + B") -- was: Browser (private)
-o.bind("SUPER + SHIFT + ALT + B", "Browser (private)", "omarchy-launch-browser --private")
+o.bind("SUPER + SHIFT + ALT + B", "Browser (private)", "~/bin/browser-here --private")
 -- native client on x86, web app on ARM (setup.sh installs whichever; omarchy-launch-spotify picks it)
 o.bind("SUPER + SHIFT + M", "Spotify (scratchpad)", "~/bin/scratch-app 'Spotify|chrome-open.spotify.com__-Default' omarchy-launch-spotify")
 
