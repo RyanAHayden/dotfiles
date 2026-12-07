@@ -60,14 +60,42 @@ def mouse_binds(on):
     lua+=' hl.dispatch(hl.dsp.submap("'+('reset' if on else 'recent-switcher')+'"))'
     subprocess.run(['hyprctl','eval',lua],stdout=subprocess.DEVNULL)
 
+EVIOCGKEY=(2<<30)|(96<<16)|(ord('E')<<8)|0x18  # 96 bytes = KEY_MAX bitmap
+
+def super_held(devs):
+    for d in devs:
+        try:buf=fcntl.ioctl(d,EVIOCGKEY,bytes(96))
+        except OSError:continue
+        if buf[15]&0x60:return True  # KEY_LEFTMETA 125, KEY_RIGHTMETA 126
+    return False
+
+def watch(path):
+    # Hyprland sometimes drops the Super release bind (seen when the submap flips while
+    # Super is held), leaving the overlay stuck. Poll the real key state instead.
+    devs=[]
+    for e in Path('/dev/input').glob('event*'):
+        try:devs.append(e.open('rb'))
+        except OSError:pass
+    if not devs:return
+    while True:
+        time.sleep(.03)
+        try:
+            if not json.loads(path.read_text()).get('opened'):return
+        except (FileNotFoundError,ValueError):return
+        if not super_held(devs):
+            subprocess.run([sys.argv[0],'release']);return
+
 def main():
     started=time.time()
     runtime=Path(os.environ.get('XDG_RUNTIME_DIR','/tmp'))
     path=runtime/'recent-window-switcher.json'
+    if sys.argv[1:]==['watch']:return watch(path)
     def write(new):
         if was_open!=bool(new.get('opened')):mouse_binds(not new.get('opened'))
         temp=path.with_suffix('.tmp')
         temp.write_text(json.dumps(new));temp.replace(path)
+        if new.get('opened') and not was_open:
+            subprocess.Popen([sys.argv[0],'watch'],start_new_session=True)
     with (runtime/('recent-window-switcher-'+str(os.getuid())+'.lock')).open('w') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
         try:state=json.loads(path.read_text())
@@ -76,6 +104,9 @@ def main():
         if state and not state.get('opened'):state=None
         was_open=bool(state)
         action=sys.argv[1] if len(sys.argv)>1 else 'next'
+        # ponytail: temporary debug log for the stuck-overlay bug; delete once found.
+        with (runtime/'recent-window-switcher.log').open('a') as log:
+            log.write(f'{time.time():.3f} start={started:.3f} {action} open={was_open} submap={subprocess.run(["hyprctl","submap"],capture_output=True,text=True).stdout.strip()}\n')
         if action.startswith('choose:'):
             focus(action.split(':',1)[1]);write({'opened':False,'windows':[],'index':0});return
         if action.startswith('close:'):
