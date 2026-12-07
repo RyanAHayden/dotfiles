@@ -36,7 +36,7 @@ hl.unbind("SUPER + ALT + SPACE")
 o.bind("SUPER + ALT + SPACE", "Dictate", "omarchy dictation toggle") -- whichever backend is installed (superwhisper/voxtype)
 
 hl.unbind("SUPER + SHIFT + RETURN") -- was: Browser
-o.bind("SUPER + SHIFT + RETURN", "Browser (Blank window)", "omarchy-launch-browser --blank-window")
+o.bind("SUPER + SHIFT + RETURN", "Browser (Blank window)", "uwsm-app -- zen-browser --blank-window")
 
 hl.unbind("SUPER + SHIFT + F") -- was: nautilus
 o.bind("SUPER + SHIFT + F", "File manager", "uwsm-app -- dolphin --new-window")
