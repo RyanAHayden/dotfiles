@@ -68,6 +68,12 @@
     "when": "! omarchy-hw-laptop",
     "action": "~/bin/reboot-to-windows"
   },
+  "trigger.resolution": {
+    "icon": "󰍹",
+    "label": "Change Resolution",
+    "description": "Temporary custom resolution on the focused monitor, stretched by the monitor; empty = auto",
+    "action": "~/bin/monitor-res"
+  },
   "trigger.toggle.repin-monitor": {
     "icon": "󰍹",
     "label": "Monitor Pin",
