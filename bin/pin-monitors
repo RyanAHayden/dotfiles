@@ -17,7 +17,7 @@ fw_param=/sys/module/firmware_class/parameters/path
 edid_param=/sys/module/drm/parameters/edid_firmware
 
 if [[ ${1:-} == off ]]; then
-  printf '' > "$edid_param"  # clear before detect or the probe reloads the pinned EDID
+  printf '\0' > "$edid_param"  # clear before detect or the probe reloads the pinned EDID
   for c in /sys/class/drm/card*-*; do
     [[ ${c##*/} == *Writeback* ]] || echo detect > "$c/status"
   done
