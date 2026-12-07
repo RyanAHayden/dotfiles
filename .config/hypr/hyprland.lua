@@ -201,6 +201,24 @@ hl.on("window.close", function(w)
 	end
 end)
 
+-- Gaming Mode's gamescope (~/steam bin/gaming-mode): fullscreen it once it names itself (it sets its class only after
+-- mapping, so a window rule never matches, and its own -f doesn't stick). It also drops its fullscreen when what it
+-- shows changes (a game exits back to Big Picture), so take it back on a drop within 3 s of a title change; a Super+F
+-- on the same title stays.
+local gamescope_retitled = {} -- address -> os.time() of its last title change
+hl.on("window.class", function(w)
+	if w and w.class == "gamescope" then fullscreen_later(w.address) end
+end)
+hl.on("window.title", function(w)
+	if w and w.class == "gamescope" then gamescope_retitled[w.address] = os.time() end
+end)
+hl.on("window.fullscreen", function(w)
+	if w and w.class == "gamescope" and w.fullscreen ~= 2
+		and os.time() - (gamescope_retitled[w.address] or 0) <= 3 then
+		fullscreen_later(w.address)
+	end
+end)
+
 -- File pickers via xdg portal (FileChooser=kde in ~/.config/xdg-desktop-portal/hyprland-portals.conf)
 hl.env("GTK_USE_PORTAL", "1")
 hl.env("GDK_DEBUG", "portals")
