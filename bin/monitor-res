@@ -15,13 +15,19 @@ if [[ ! $in =~ ^[0-9]+x[0-9]+$ ]]; then
 	notify-send "Resolution" "Not WxH: $in"
 	exit 1
 fi
-# Always the highest rate: that size's fastest advertised mode, else the monitor's fastest overall.
-# ponytail: a custom size at max rate may be rejected; the keep/revert prompt covers that
-rate=$(hyprctl monitors -j | jq -r --arg s "$in" '.[] | select(.focused) | [.availableModes[] | capture("^(?<s>[0-9]+x[0-9]+)@(?<r>[0-9.]+)Hz$") | .r |= tonumber]
-	| (map(select(.s == $s)) | max_by(.r) // empty | .r) // (max_by(.r).r) | . * 100 | round / 100')
+# Always the monitor's fastest rate (480 in LG 1080p mode, 240 in 4K mode); a size that can't run it isn't used.
+rate=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | [.availableModes[] | capture("@(?<r>[0-9.]+)Hz$").r | tonumber] | max | . * 100 | round / 100')
 in="$in@$rate"
 
 hyprctl eval "hl.monitor({ output = \"$mon\", mode = \"$in\", position = \"auto\", scale = 1 })" >/dev/null
 sleep 1
+# Hyprland falls back to another mode when the monitor won't take this one: revert and say so
+size=${in%@*}
+got=$(hyprctl monitors -j | jq -r --arg m "$mon" '.[] | select(.name == $m) | "\(.width)x\(.height)@\(.refreshRate)"')
+if [[ ${got%@*} != "$size" ]] || ! awk -v a="${got#*@}" -v b="$rate" 'BEGIN { exit !((a - b) ^ 2 < 1) }'; then
+	hyprctl reload >/dev/null
+	notify-send "Resolution" "$mon won't run $in (got $got), reverted"
+	exit 1
+fi
 keep=$(timeout 15 omarchy-menu-select "Keep $in? (reverts in 15s)" Keep Revert) || keep=""
 [[ $keep == Keep ]] || hyprctl reload >/dev/null
