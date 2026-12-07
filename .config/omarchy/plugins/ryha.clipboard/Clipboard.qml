@@ -894,7 +894,7 @@ Item {
                 PreviewAction {
                   visible: !root.savedMode
                   iconText: previewPane.activeRow && root.isSaved(root.history[previewPane.activeRow.historyIndex]) ? "󰄬" : "󰆓"
-                  text: previewPane.activeRow && root.isSaved(root.history[previewPane.activeRow.historyIndex]) ? "Saved" : "Save"
+                  text: previewPane.activeRow && root.isSaved(root.history[previewPane.activeRow.historyIndex]) ? "Saved" : "Save  Ctrl+S"
                   onClicked: root.saveIndex(root.selectedIndex)
                 }
 
