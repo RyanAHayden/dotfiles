@@ -685,7 +685,7 @@ Item {
             anchors.right: clearHistoryButton.left
             anchors.rightMargin: Style.spacing.sm
             anchors.verticalCenter: parent.verticalCenter
-            text: root.filterText || (root.savedMode ? "Search saved…" : Commons.I18n.t("clipboard.search") + "   (Ctrl+S saves)")
+            text: root.filterText || (root.savedMode ? "Search saved…" : Commons.I18n.t("clipboard.search"))
             color: root.foreground
             opacity: root.filterText ? 1 : 0.58
             font.family: root.fontFamily
@@ -926,7 +926,7 @@ Item {
 
             Text {
               textFormat: Text.PlainText
-              text: root.activeList.length === 0 ? (root.savedMode ? "Nothing saved yet. Press Ctrl+S on an item in Super+Ctrl+V." : Commons.I18n.t("clipboard.empty")) : Commons.I18n.t("common.noMatchesFor").arg(root.filterText)
+              text: root.activeList.length === 0 ? (root.savedMode ? "Nothing saved" : Commons.I18n.t("clipboard.empty")) : Commons.I18n.t("common.noMatchesFor").arg(root.filterText)
               color: root.foreground
               opacity: 0.7
               font.family: root.fontFamily
