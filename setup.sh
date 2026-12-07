@@ -106,6 +106,9 @@ else
     https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/spotify.png
 fi
 
+echo "==> disktree (disk space treemap, Omarchy repo; its settings are stowed from .config/disktree)"
+sudo pacman -S --needed --noconfirm disktree-bin
+
 echo "==> Syncthing (Arch's user unit: starts at login, no browser page)"
 # an old dotfiles override (removed) bound it to a mount that never exists, so it never ran; drop its stow link
 [ -L ~/.config/systemd/user/syncthing.service ] && [ ! -e ~/.config/systemd/user/syncthing.service ] && rm ~/.config/systemd/user/syncthing.service
