@@ -1,5 +1,6 @@
 {
   "bar": {
+    "background": "none",
     "centerAnchor": "omarchy.clock",
     "id": "ryha.bar",
     "layout": {
@@ -105,7 +106,7 @@
           "formatAlt": "d MMMM 'W'ww yyyy",
           "id": "omarchy.clock",
           "lifeExpectancy": 90,
-          "verticalFormat": "hh\n\u2014\nmm\nAP"
+          "verticalFormat": "hh\n—\nmm\nAP"
         },
         {
           "cities": [
@@ -135,8 +136,7 @@
       ],
       "tray": []
     },
-    "position": "top",
-    "transparent": true
+    "position": "top"
   },
   "disabledPlugins": [
     "omarchy.battery",
