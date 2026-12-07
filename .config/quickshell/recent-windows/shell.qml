@@ -57,7 +57,7 @@ ShellRoot {
             readonly property int columns: Math.max(1, Math.min(root.windows.length, Math.floor((panel.width - 120) / 246)))
             readonly property int rows: Math.ceil(root.windows.length / columns)
             width: columns * 246 + 32
-            height: rows * 194 + 65
+            height: rows * 194 + 26
             anchors.centerIn: parent
             radius: 18
             color: "#f0262832"
@@ -148,12 +148,6 @@ ShellRoot {
                         }
                     }
                 }
-            }
-            Text {
-                anchors { bottom: parent.bottom; bottomMargin: 13; horizontalCenter: parent.horizontalCenter }
-                text: "Hold Super · Tab or letter to choose · Number to switch · Middle-click to close · Esc to cancel"
-                color: "#bac1d1"
-                font.pixelSize: 12
             }
         }
     }
