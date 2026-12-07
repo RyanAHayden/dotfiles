@@ -1,0 +1,4 @@
+# Overrides folio's /usr/share copy: "show in folder" (Chrome downloads etc.) opens dolphin
+[D-BUS Service]
+Name=org.freedesktop.FileManager1
+Exec=/usr/bin/dolphin --daemon
