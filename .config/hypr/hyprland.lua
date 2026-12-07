@@ -159,6 +159,8 @@ hl.on("window.open", function(w)
 		end, { timeout = 1500, type = "oneshot" })
 		return
 	end
+	-- Gaming Mode's gamescope sometimes has its class already at map, so window.class (below) never fires
+	if w.class == "gamescope" then fullscreen_later(w.address) end
 	if w.class and w.class:match("^steam_app_") then fix_plutonium_window_later(w.address) end
 	if w.title and w.title:match(plutonium_console) then
 		return
