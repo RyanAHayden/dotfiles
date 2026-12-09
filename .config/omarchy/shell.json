@@ -77,6 +77,9 @@
           "id": "omarchy.tray"
         },
         {
+          "id": "omarchy.mv7plus"
+        },
+        {
           "id": "hamsti.vitals"
         },
         {
@@ -109,6 +112,7 @@
           "verticalFormat": "hh\n—\nmm\nAP"
         },
         {
+          "id": "omarchy.elsewhen",
           "cities": [
             {
               "name": "New York",
@@ -130,8 +134,7 @@
               "name": "Los Angeles",
               "zone": "America/Los_Angeles"
             }
-          ],
-          "id": "omarchy.elsewhen"
+          ]
         }
       ],
       "tray": []
