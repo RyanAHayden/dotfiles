@@ -154,7 +154,7 @@ if [ "$SUNSHINE" = y ]; then
   fi
   omarchy-webapp-install "Sunshine Admin" https://localhost:47990 /usr/share/sunshine/web/images/logo-sunshine-45.png \
     "omarchy-launch-webapp https://localhost:47990 --ignore-certificate-errors"
-  later+=("Sunshine: open Sunshine Admin, set a username/password, then pair Moonlight with its PIN")
+  later+=("Sunshine: open Sunshine Admin, set a username/password, then pair Moonlight with its PIN (or remotely: sunshine-pair <PIN>)")
 fi
 
 if $work; then

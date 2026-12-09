@@ -54,6 +54,8 @@ sure the login screen still asks for a password instead of signing you in by its
 
 First run: open Sunshine Admin (https://localhost:47990), set a username/password,
 then pair Moonlight with the PIN it shows. Over Tailscale add the host as `omarchy-desktop`.
+Pairing from away (phone over Tailscale): start pairing in Moonlight, SSH to the PC and run
+`sunshine-pair <PIN> [name]` (asks for the admin password). Each device pairs once, then connects unattended.
 For phone use: in Sunshine Admin > Applications, set an app's prep command to
 `~/bin/zoom 2` (undo: `~/bin/zoom reset`). Super+scroll zooms at the desk.
 

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# sunshine-pair: finish pairing a Moonlight device without being at the PC (run it here, e.g. over SSH/Tailscale).
+# Usage: sunshine-pair <PIN> [device name]
+#   Start pairing in Moonlight, then run this with the PIN it shows.
+#   Asks for the Sunshine Admin password; user is $SUNSHINE_USER, else your login name.
+set -euo pipefail
+[ $# -ge 1 ] && [[ $1 =~ ^[0-9]{4}$ ]] || { echo "usage: sunshine-pair <4-digit PIN> [device name]" >&2; exit 2; }
+pin=$1 name=${2:-moonlight-$(date +%Y%m%d-%H%M)}
+user=${SUNSHINE_USER:-$USER}
+# Sunshine's admin page uses a self-signed cert, hence -k; curl asks for the password when -u has none
+resp=$(curl -sSk -u "$user" -H 'Content-Type: application/json' \
+  -d "{\"pin\":\"$pin\",\"name\":\"$name\"}" https://localhost:47990/api/pin)
+if grep -q '"status": *true' <<<"$resp" || grep -q '"status": *"true"' <<<"$resp"; then
+  echo "paired: $name"
+else
+  echo "pairing failed: $resp" >&2
+  echo "(is Moonlight still showing the PIN? wrong password? check: systemctl --user status app-dev.lizardbyte.app.Sunshine.service)" >&2
+  exit 1
+fi
