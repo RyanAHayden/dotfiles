@@ -19,7 +19,7 @@ Use at your own risk.
 - installs sudoers rules for `reboot-to-windows` and `toggle-gpu-high.sh`
 - installs xpadneo (signed linux-omarchy-xpadneo) so GuliKit pads get Start/Back and rumble
 - asks first whether to set up Steam (x86_64 only; default yes, or answer ahead with `STEAM=y`/`STEAM=n`). If yes, it clones [steam](https://github.com/RyanAHayden/steam) to `~/steam` and runs its setup: Steam, the desktop Gaming Mode (Steam button → Steam's Deck UI in gamescope), Decky Loader with its plugins, PartyDeck, `gamepad-stay-awake`, and extest for the Steam Controller cursor
-- reserves the Sunshine ports from the ephemeral range (avoids a bind EADDRINUSE crash loop)
+- asks whether to set up Sunshine (default yes, no on a work PC; or `SUNSHINE=y`/`SUNSHINE=n`): installs it, reserves its ports from the ephemeral range (avoids a bind EADDRINUSE crash loop), sets `capture = kms`, opens its ports for LAN + Tailscale, and adds the Sunshine Admin web app
 
 Extra packages: `omarchy pkg add wiremix mangohud` (setup.sh installs both)
 
@@ -30,6 +30,7 @@ Extra packages: `omarchy pkg add wiremix mangohud` (setup.sh installs both)
 - links the dotfiles, without `--adopt`: a file the PC already has as its own (monitors, bar layout, ...) stays, the repo's is skipped, and the end lists them
 - clears links to files the repo no longer has
 - installs the apps the keybindings launch (KeePassXC, wiremix, dolphin)
+- sets up Sunshine if you say yes (default no)
 
 Boot, login, ssh, services, themes, games and the personal repos are left alone.
 Work-only shell lines go in `~/.bashrc.local`, work-only Hyprland rules in `~/.config/hypr/local.lua` (both untracked).
@@ -49,13 +50,7 @@ sure the login screen still asks for a password instead of signing you in by its
 
 ### Sunshine (connect with Moonlight)
 
-`omarchy install service sunshine` - installs it, opens ports for LAN + Tailscale,
-adds the "Sunshine Admin" web app. If it dies at "Refusing to operate on linked
-unit file", finish with `systemctl --user enable --now app-dev.lizardbyte.app.Sunshine.service`
-then re-run the ufw/webapp steps from `$(which omarchy-install-service-sunshine)`.
-Don't keep its `o.launch_on_start("sunshine")` line - the systemd unit already starts it.
-Add `capture = kms` to `~/.config/sunshine/sunshine.conf` - otherwise it falls back to the
-screen-share portal and pops an output picker on every start ("Failed to gain CAP_SYS_ADMIN" is harmless).
+`setup.sh` sets it up when you answer yes (unit: `app-dev.lizardbyte.app.Sunshine.service`).
 
 First run: open Sunshine Admin (https://localhost:47990), set a username/password,
 then pair Moonlight with the PIN it shows. Over Tailscale add the host as `omarchy-desktop`.

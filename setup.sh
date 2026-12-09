@@ -36,6 +36,9 @@ if ! $work && omarchy-hw-x86; then
 else
   STEAM=n
 fi
+# Sunshine: stream this PC to Moonlight (LAN + Tailscale). Default yes at home, no on a work PC.
+[ -z "${SUNSHINE:-}" ] && [ -t 0 ] && read -rp "Set up Sunshine (stream this PC to Moonlight)? [$($work && echo y/N || echo Y/n)] " SUNSHINE || true
+case "${SUNSHINE:-$($work && echo n || echo y)}" in [Yy]*) SUNSHINE=y ;; *) SUNSHINE=n ;; esac
 
 # Unattended from here: the password is the last question, asked once here; sudo is kept fresh until the script exits.
 # Logins (gh, Tailscale) are skipped and listed at the end instead; git never stops to ask for credentials.
@@ -126,6 +129,33 @@ sudo pacman -S --needed --noconfirm kio-extras xdg-desktop-portal-kde
 for m in $(sed -n 's/^MimeType=//p' "$DOTFILES/.local/share/applications/dolphin-archive.desktop" | tr ';' ' '); do
   xdg-mime default dolphin-archive.desktop "$m"
 done
+
+if [ "$SUNSHINE" = y ]; then
+  echo "==> Sunshine (connect with Moonlight; admin at https://localhost:47990)"
+  # Like omarchy-install-service-sunshine, minus its Hyprland autostart line (the user unit already starts it)
+  # and without opening the admin page mid-setup
+  sudo pacman -S --needed --noconfirm sunshine
+  # keep its ports out of the ephemeral range, or an outgoing connection can take 47984 and crash-loop it
+  sudo install -Dm644 "$DOTFILES/etc/sysctl.d/90-sunshine-ports.conf" /etc/sysctl.d/90-sunshine-ports.conf
+  sudo sysctl -q -p /etc/sysctl.d/90-sunshine-ports.conf
+  # KMS capture; without it Sunshine falls back to the screen-share portal and asks for an output on every start
+  mkdir -p ~/.config/sunshine
+  grep -qs '^capture *=' ~/.config/sunshine/sunshine.conf || echo "capture = kms" >>~/.config/sunshine/sunshine.conf
+  systemctl --user enable --now app-dev.lizardbyte.app.Sunshine.service
+  if command -v ufw >/dev/null; then
+    for p in tcp:47984 tcp:47989 tcp:48010 udp:5353 udp:47998 udp:47999 udp:48000 udp:48002 udp:48010; do
+      for cidr in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+        sudo ufw allow in proto "${p%%:*}" from "$cidr" to any port "${p#*:}" comment omarchy-sunshine >/dev/null
+      done
+      # on tailscale0 whether or not Tailscale is up yet
+      sudo ufw allow in on tailscale0 to any port "${p#*:}" proto "${p%%:*}" comment omarchy-sunshine >/dev/null
+    done
+    sudo ufw reload >/dev/null
+  fi
+  omarchy-webapp-install "Sunshine Admin" https://localhost:47990 /usr/share/sunshine/web/images/logo-sunshine-45.png \
+    "omarchy-launch-webapp https://localhost:47990 --ignore-certificate-errors"
+  later+=("Sunshine: open Sunshine Admin, set a username/password, then pair Moonlight with its PIN")
+fi
 
 if $work; then
   finish
@@ -269,9 +299,5 @@ if ! omarchy-hw-laptop; then
   # first install only, so the wifi toggle (bin/wifi-toggle) sticks
   [ -e /etc/modprobe.d/no-wifi.conf ] || sudo install -Dm644 "$DOTFILES/etc/modprobe.d/no-wifi.conf" /etc/modprobe.d/no-wifi.conf
 fi
-
-echo "==> reserve Sunshine ports from ephemeral range (avoids bind EADDRINUSE crash loop)"
-sudo install -Dm644 "$DOTFILES/etc/sysctl.d/90-sunshine-ports.conf" /etc/sysctl.d/90-sunshine-ports.conf
-sudo sysctl -p /etc/sysctl.d/90-sunshine-ports.conf
 
 finish
