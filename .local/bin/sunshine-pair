@@ -3,17 +3,33 @@
 # Usage: sunshine-pair <PIN> [device name]
 #   Start pairing in Moonlight, then run this with the PIN it shows.
 #   Asks for the Sunshine Admin password; user is $SUNSHINE_USER, else your login name.
+#   Pending requests that don't get paired are cancelled, so Moonlight's retry isn't refused with
+#   "a pairing session with this uniqueid already exists".
 set -euo pipefail
 [ $# -ge 1 ] && [[ $1 =~ ^[0-9]{4}$ ]] || { echo "usage: sunshine-pair <4-digit PIN> [device name]" >&2; exit 2; }
 pin=$1 name=${2:-moonlight-$(date +%Y%m%d-%H%M)}
 user=${SUNSHINE_USER:-$USER}
-# Sunshine's admin page uses a self-signed cert, hence -k; curl asks for the password when -u has none
-resp=$(curl -sSk -u "$user" -H 'Content-Type: application/json' \
-  -d "{\"pin\":\"$pin\",\"name\":\"$name\"}" https://localhost:47990/api/pin)
-if grep -q '"status": *true' <<<"$resp" || grep -q '"status": *"true"' <<<"$resp"; then
-  echo "paired: $name"
+read -rsp "Sunshine Admin password for $user: " pass; echo
+api() { # api METHOD [json]; credentials via stdin config so they stay out of ps. Self-signed cert, hence -k.
+  printf 'user = "%s:%s"\n' "$user" "${pass//\"/\\\"}" |
+    curl -sSk -K - -X "$1" -H 'Content-Type: application/json' ${2:+-d "$2"} https://localhost:47990/api/pin
+}
+pending=$(api GET)
+jq -e .pairings >/dev/null <<<"$pending" 2>&1 || { echo "can't list pending pairings: $pending" >&2; exit 1; }
+# ponytail: newest request wins when several are waiting; the rest are stale tries and get cancelled below
+id=$(jq -r '.pairings[-1].id // empty' <<<"$pending")
+paired=
+if [ -z "$id" ]; then
+  echo "no pairing request is waiting: start pairing in Moonlight, then run this while it shows the PIN" >&2
 else
-  echo "pairing failed: $resp" >&2
-  echo "(is Moonlight still showing the PIN? wrong password? check: systemctl --user status app-dev.lizardbyte.app.Sunshine.service)" >&2
-  exit 1
+  resp=$(api POST "$(jq -nc --arg i "$id" --arg p "$pin" --arg n "$name" '{pairing_id:$i,pin:$p,name:$n}')")
+  if jq -e '.status == true or .status == "true"' >/dev/null <<<"$resp" 2>&1; then
+    paired=$id; echo "paired: $name"
+  else
+    echo "pairing failed: $resp" >&2
+  fi
 fi
+for other in $(jq -r '.pairings[].id' <<<"$pending"); do
+  [ "$other" = "$paired" ] || { api DELETE "{\"pairing_id\":\"$other\"}" >/dev/null && echo "cancelled unfinished request $other" >&2; }
+done
+[ -n "$paired" ]
