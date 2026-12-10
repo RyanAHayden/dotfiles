@@ -2,13 +2,15 @@
 # sunshine-pair: finish pairing a Moonlight device without being at the PC (run it here, e.g. over SSH/Tailscale).
 # Usage: sunshine-pair <PIN> [device name]
 #   Start pairing in Moonlight, then run this with the PIN it shows.
-#   Asks for the Sunshine Admin password; user is $SUNSHINE_USER, else your login name.
+#   Asks for the Sunshine Admin password; user is $SUNSHINE_USER, else the one Sunshine has saved, else your login name.
 #   Pending requests that don't get paired are cancelled, so Moonlight's retry isn't refused with
 #   "a pairing session with this uniqueid already exists".
 set -euo pipefail
 [ $# -ge 1 ] && [[ $1 =~ ^[0-9]{4}$ ]] || { echo "usage: sunshine-pair <4-digit PIN> [device name]" >&2; exit 2; }
 pin=$1 name=${2:-moonlight-$(date +%Y%m%d-%H%M)}
-user=${SUNSHINE_USER:-$USER}
+state=~/.config/sunshine/sunshine_state.json
+user=${SUNSHINE_USER:-$(jq -r '.username // empty' "$state" 2>/dev/null || true)}
+user=${user:-$USER}
 read -rsp "Sunshine Admin password for $user: " pass; echo
 api() { # api METHOD [json]; credentials via stdin config so they stay out of ps. Self-signed cert, hence -k.
   printf 'user = "%s:%s"\n' "$user" "${pass//\"/\\\"}" |
