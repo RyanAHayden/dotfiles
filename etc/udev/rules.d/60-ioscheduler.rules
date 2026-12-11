@@ -1,3 +1,0 @@
-# bfq honours I/O priority: agent-runner jobs run SCHED_IDLE, which the kernel maps to the idle I/O class,
-# so their disk traffic waits behind the desktop's. kyber (the default) ignores priorities.
-ACTION=="add|change", KERNEL=="nvme[0-9]*n[0-9]*|sd[a-z]", ATTR{queue/scheduler}="bfq"
