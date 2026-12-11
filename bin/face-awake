@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Keep the screen awake while the webcam sees you facing it; wake it when you come back.
+
+Holds an org.freedesktop.ScreenSaver inhibit while a frontal face is visible. The Omarchy
+shell treats that like an app playing video: idle timers pause, and if the screensaver is
+already up it is stopped and the displays woken. The lock screen is never bypassed.
+The camera is opened only for each check, so calls can still use it; a busy camera counts
+as "present" (you're probably on a call).
+
+  face-awake [--debug]     env: FACE_AWAKE_CAM, FACE_AWAKE_INTERVAL, FACE_AWAKE_AWAY
+"""
+import os, sys, time
+import cv2, dbus
+
+CAM = os.environ.get("FACE_AWAKE_CAM", "/dev/video0")
+INTERVAL = float(os.environ.get("FACE_AWAKE_INTERVAL", 3))  # seconds between checks
+AWAY = float(os.environ.get("FACE_AWAKE_AWAY", 15))         # no face this long -> release
+DEBUG = "--debug" in sys.argv
+
+face = cv2.CascadeClassifier("/usr/share/opencv5/haarcascades/haarcascade_frontalface_default.xml")
+assert not face.empty(), "haar cascade missing"
+ss = dbus.Interface(dbus.SessionBus().get_object("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver"),
+                    "org.freedesktop.ScreenSaver")
+
+
+def looking():
+    cap = cv2.VideoCapture(CAM, cv2.CAP_V4L2)
+    try:
+        if not cap.isOpened():
+            return True  # ponytail: busy cam == on a call == present
+        frame = None
+        for _ in range(8):  # OBSBOT: first ~4 frames dark while auto-exposure settles
+            ok, f = cap.read()
+            frame = f if ok else frame
+        if frame is None:
+            return True
+    finally:
+        cap.release()
+    g = cv2.cvtColor(cv2.resize(frame, (640, 640 * frame.shape[0] // frame.shape[1])), cv2.COLOR_BGR2GRAY)
+    # ponytail: frontal-face Haar = "facing the screen"; a gaze model if side glances matter
+    return len(face.detectMultiScale(cv2.equalizeHist(g), 1.1, 6, minSize=(60, 60))) > 0
+
+
+cookie, last_seen = None, 0.0
+while True:
+    seen = looking()
+    now = time.monotonic()
+    if seen:
+        last_seen = now
+    if seen and cookie is None:
+        cookie = ss.Inhibit("face-awake", "you're looking at the screen")
+    elif cookie is not None and now - last_seen > AWAY:
+        ss.UnInhibit(cookie)
+        cookie = None
+    if DEBUG:
+        print(f"{time.strftime('%T')} face={seen} inhibit={cookie is not None}", flush=True)
+    time.sleep(INTERVAL)
