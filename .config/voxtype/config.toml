@@ -259,7 +259,7 @@ retain_audio = true
 max_duration_mins = 0
 
 [meeting.audio]
-loopback_device = "disabled"
+loopback_device = "auto"
 
 [meeting.detect]
 enabled = false
