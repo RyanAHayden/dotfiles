@@ -5,8 +5,8 @@ Holds an org.freedesktop.ScreenSaver inhibit while a frontal face is visible. Th
 shell treats that like an app playing video: idle timers pause, and if the screensaver is
 already up it is stopped and the displays woken. Coming back to a locked screen lights the
 lock screen; it is never bypassed.
-The camera is opened only for each check, so calls can still use it; a busy camera counts
-as "present" (you're probably on a call).
+One stream stays open (the OBSBOT crashes and reboots, flashing blue, when a stream is started
+every few seconds), so toggle face-awake off for calls. A busy camera at startup counts as "present".
 
   face-awake [--debug]     env: FACE_AWAKE_CAM, FACE_AWAKE_INTERVAL, FACE_AWAKE_AWAY
 """
@@ -26,26 +26,31 @@ ss = dbus.Interface(dbus.SessionBus().get_object("org.freedesktop.ScreenSaver", 
                     "org.freedesktop.ScreenSaver")
 
 
-def looking():
-    cap = cv2.VideoCapture(CAM, cv2.CAP_V4L2)
-    try:
-        if not cap.isOpened():
-            return True  # ponytail: busy cam == on a call == present
-        frames = []
-        for i in range(13):  # OBSBOT: first ~4 frames dark while auto-exposure settles
-            ok, f = cap.read()
-            if ok and i in (6, 9, 12):
-                frames.append(f)
-        if not frames:
-            return True
-    finally:
-        cap.release()
+cap = None
 
-    def hit(f):
-        face.setInputSize((f.shape[1], f.shape[0]))
-        return face.detect(f)[1] is not None
+
+def looking():
+    global cap
+    if cap is None:
+        cap = cv2.VideoCapture(CAM, cv2.CAP_V4L2)
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+        cap.set(cv2.CAP_PROP_FPS, 15)  # camera's minimum
+        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        if not cap.isOpened():
+            cap = None
+            return True  # ponytail: busy/absent cam == on a call or cam rebooting == present
+        for _ in range(13):  # OBSBOT: first frames dark while auto-exposure settles
+            cap.grab()
+    cap.grab()  # drop the queued (stale) frame
+    ok, f = cap.read()
+    if not ok:  # unplugged or crashed: reopen next check
+        cap.release()
+        cap = None
+        return True
+    face.setInputSize((f.shape[1], f.shape[0]))
     # ponytail: "a face toward the camera" stands in for "looking at the screen"; no gaze tracking
-    return any(hit(f) for f in frames)
+    return face.detect(f)[1] is not None
 
 
 cookie, last_seen = None, 0.0
