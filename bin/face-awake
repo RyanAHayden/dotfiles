@@ -54,12 +54,12 @@ while True:
     now = time.monotonic()
     if seen:
         last_seen = now
+    # The lock screen blanks after 5s idle and ignores inhibits, so re-light it on every check that
+    # sees you (password still needed). Display wake is DPMS-only and a no-op when already on.
+    if seen and subprocess.run(["omarchy-shell", "lock", "isLocked"], capture_output=True, text=True).stdout.strip() == "true":
+        subprocess.run(["omarchy-shell", "lock", "wake"], capture_output=True)
     if seen and cookie is None:
         cookie = ss.Inhibit("face-awake", "you're looking at the screen")
-        # The lock screen blanks after 5s and ignores inhibits: light it (password still needed).
-        # ponytail: only on return, not every check; display wake can do DDC writes
-        if subprocess.run(["omarchy-shell", "lock", "isLocked"], capture_output=True, text=True).stdout.strip() == "true":
-            subprocess.run(["omarchy-shell", "lock", "wake"], capture_output=True)
     elif cookie is not None and now - last_seen > AWAY:
         ss.UnInhibit(cookie)
         cookie = None
