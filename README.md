@@ -19,7 +19,7 @@ Use at your own risk.
 - installs sudoers rules for `reboot-to-windows` and `toggle-gpu-high.sh`
 - installs xpadneo (signed linux-omarchy-xpadneo) so GuliKit pads get Start/Back and rumble
 - asks first whether to set up Steam (x86_64 only; default yes, or answer ahead with `STEAM=y`/`STEAM=n`). If yes, it clones [steam](https://github.com/RyanAHayden/steam) to `~/steam` and runs its setup: Steam, the desktop Gaming Mode (Steam button → Steam's Deck UI in gamescope), Decky Loader with its plugins, PartyDeck, `gamepad-stay-awake`, and extest for the Steam Controller cursor
-- asks whether to set up Sunshine (default yes, no on a work PC; or `SUNSHINE=y`/`SUNSHINE=n`): installs it, reserves its ports from the ephemeral range (avoids a bind EADDRINUSE crash loop), sets `capture = kms`, opens its ports for LAN + Tailscale, and adds the Sunshine Admin web app
+- asks whether to set up Sunshine (default yes, no on a work PC; or `SUNSHINE=y`/`SUNSHINE=n`): installs it, reserves its ports from the ephemeral range (avoids a bind EADDRINUSE crash loop), sets `capture = kms`, asks for an admin password (user = your login name) if none is set, opens its ports for LAN + Tailscale, and adds the Sunshine Admin web app
 
 Extra packages: `omarchy pkg add wiremix mangohud` (setup.sh installs both)
 
@@ -52,8 +52,8 @@ sure the login screen still asks for a password instead of signing you in by its
 
 `setup.sh` sets it up when you answer yes (unit: `app-dev.lizardbyte.app.Sunshine.service`).
 
-First run: open Sunshine Admin (https://localhost:47990), set a username/password,
-then pair Moonlight with the PIN it shows. Over Tailscale add the host as `omarchy-desktop`.
+It asks for the Sunshine Admin password up front (user is your login name) when Sunshine has no login yet.
+Then pair Moonlight with the PIN it shows. Over Tailscale add the host as `omarchy-desktop`.
 Pairing from away (phone over Tailscale): start pairing in Moonlight, SSH to the PC and run
 `sunshine-pair <PIN> [name]` (asks for the admin password). Each device pairs once, then connects unattended.
 For phone use: in Sunshine Admin > Applications, set an app's prep command to

@@ -39,6 +39,17 @@ fi
 # Sunshine: stream this PC to Moonlight (LAN + Tailscale). Default yes at home, no on a work PC.
 [ -z "${SUNSHINE:-}" ] && [ -t 0 ] && read -rp "Set up Sunshine (stream this PC to Moonlight)? [$($work && echo y/N || echo Y/n)] " SUNSHINE || true
 case "${SUNSHINE:-$($work && echo n || echo y)}" in [Yy]*) SUNSHINE=y ;; *) SUNSHINE=n ;; esac
+# Sunshine Admin login: user is your login name; the password is asked here, only if Sunshine has no login yet
+sunshine_pw=
+if [ "$SUNSHINE" = y ] && [ -t 0 ] && ! jq -e .username ~/.config/sunshine/sunshine_state.json >/dev/null 2>&1; then
+  while :; do
+    read -rsp "Sunshine Admin password for $USER: " sunshine_pw; echo
+    read -rsp "Again: " pw2; echo
+    [ -n "$sunshine_pw" ] && [ "$sunshine_pw" = "$pw2" ] && break
+    echo "Empty or didn't match, try again."
+  done
+  unset pw2
+fi
 
 # Unattended from here: the password is the last question, asked once here; sudo is kept fresh until the script exits.
 # Logins (gh, Tailscale) are skipped and listed at the end instead; git never stops to ask for credentials.
@@ -154,7 +165,21 @@ if [ "$SUNSHINE" = y ]; then
   fi
   omarchy-webapp-install "Sunshine Admin" https://localhost:47990 /usr/share/sunshine/web/images/logo-sunshine-45.png \
     "omarchy-launch-webapp https://localhost:47990 --ignore-certificate-errors"
-  later+=("Sunshine: open Sunshine Admin, set a username/password, then pair Moonlight with its PIN (or remotely: sunshine-pair <PIN>)")
+  if [ -n "$sunshine_pw" ]; then
+    # Same call as the first-run page (allowed only while there is no login); JSON built and sent via stdin so the
+    # password stays out of ps
+    for _ in {1..30}; do curl -sk -o /dev/null https://localhost:47990 && break; sleep 1; done
+    if printf '%s' "$sunshine_pw" | jq -Rs --arg u "$USER" '{newUsername: $u, newPassword: ., confirmNewPassword: .}' |
+      curl -sSk -H 'Content-Type: application/json' --data-binary @- https://localhost:47990/api/password | jq -e .status >/dev/null; then
+      echo "Sunshine Admin login: $USER"
+    else
+      later+=("Sunshine: setting the admin login failed; open Sunshine Admin and set one (user $USER)")
+    fi
+  elif ! jq -e .username ~/.config/sunshine/sunshine_state.json >/dev/null 2>&1; then
+    later+=("Sunshine: open Sunshine Admin and set a login (user $USER)")
+  fi
+  unset sunshine_pw
+  later+=("Sunshine: pair Moonlight with its PIN in Sunshine Admin, or remotely: sunshine-pair <PIN>")
 fi
 
 if $work; then
