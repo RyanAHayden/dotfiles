@@ -52,7 +52,7 @@ Extend)
 "Only screen 2")
 	# TV unplugged -> zero monitors -> Hyprland SEGV; refuse.
 	hyprctl monitors all -j | jq -e '.[] | select(.name == "HDMI-A-1")' >/dev/null ||
-		{ omarchy-notification-send "Display" "Screen 2 isn't connected"; exit 1; }
+		{ omarchy-notification-send --transient "Display" "Screen 2 isn't connected"; exit 1; }
 	mirrored && ~/bin/toggle-monitor-mirror.sh # a mirror of a disabled DP-1 shows nothing
 	tv_on
 	[ -f "$DP1_OFF" ] || pactl get-default-sink >"$SINK_BEFORE"

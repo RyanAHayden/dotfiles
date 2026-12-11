@@ -4,7 +4,9 @@
 # Passwordless via /etc/sudoers.d/laptop-keys (installed by setup.sh, with keyd and its config).
 set -uo pipefail
 
+nid="${XDG_RUNTIME_DIR:-/tmp}/$(basename "$0").nid" # replace the last toast instead of stacking
 notify() { omarchy-notification-send -u "$1" "$2" "${3:-}" 2>/dev/null || echo "$2${3:+: $3}"; }
+toast() { omarchy-notification-send -p --transient -r "$(cat "$nid" 2>/dev/null || echo 0)" -u low "$1" "${2:-}" >"$nid" 2>/dev/null || echo "$1${2:+: $2}"; }
 on() { systemctl is-enabled --quiet keyd.service 2>/dev/null; }
 
 case "${1:-toggle}" in
@@ -24,4 +26,4 @@ if ! sudo -n systemctl "$action" --now keyd.service 2>/dev/null; then
 	notify critical "Laptop keys: couldn't $action keyd" "Run setup.sh to install /etc/sudoers.d/laptop-keys"
 	exit 1
 fi
-[ "$want" = on ] && notify low "Laptop keys on" "Caps is Ctrl, Fn + hjkl are arrows" || notify low "Laptop keys off"
+[ "$want" = on ] && toast "Laptop keys on" "Caps is Ctrl, Fn + hjkl are arrows" || toast "Laptop keys off"

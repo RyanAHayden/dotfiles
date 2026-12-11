@@ -5,6 +5,7 @@
 # Frame cap: ~/bin/fps-cap.sh (launch games with: mangohud %command%).
 MODE="1440x1080@480"
 FLAG_FILE="$HOME/.local/state/omarchy/toggles/hypr/stretch-res.lua"
+nid="${XDG_RUNTIME_DIR:-/tmp}/$(basename "$0").nid" # replace the last toast instead of stacking
 
 want=$1
 [ -z "$want" ] && { [ -f "$FLAG_FILE" ] && want=off || want=on; }
@@ -12,12 +13,12 @@ want=$1
 if [ "$want" = off ]; then
 	[ -f "$FLAG_FILE" ] || exit 0
 	rm "$FLAG_FILE"
-	omarchy-notification-send -u low "Stretched res off"
+	omarchy-notification-send -p --transient -r "$(cat "$nid" 2>/dev/null || echo 0)" -u low "Stretched res off" >"$nid"
 else
 	[ -f "$FLAG_FILE" ] && exit 0
 	mkdir -p "$(dirname "$FLAG_FILE")"
 	printf 'hl.monitor({ output = "DP-1", mode = "%s", position = "0x0", scale = 1 })\n' "$MODE" >"$FLAG_FILE"
-	omarchy-notification-send -u low "Stretched res on ($MODE)"
+	omarchy-notification-send -p --transient -r "$(cat "$nid" 2>/dev/null || echo 0)" -u low "Stretched res on ($MODE)" >"$nid"
 fi
 
 hyprctl reload >/dev/null
