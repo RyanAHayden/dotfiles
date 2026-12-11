@@ -49,7 +49,10 @@ def focus(address):
     if not valid_address(address):return
     if any(w['address']==address and w['workspace'].get('name')==MINIMIZED for w in query('clients')):
         ws=query('activeworkspace')['id']
-        subprocess.run(['hyprctl','eval','hl.dispatch(hl.dsp.window.move({workspace="'+str(ws)+'",follow=false,window="address:'+address+'"}))'],check=True,stdout=subprocess.DEVNULL)
+        # no_anim like Omarchy's dock restore: the window is just there again; unset after 400ms (background)
+        w='window="address:'+address+'"'
+        subprocess.run(['hyprctl','eval','hl.dispatch(hl.dsp.window.set_prop({prop="no_anim",value="1",'+w+'})) hl.dispatch(hl.dsp.window.move({workspace="'+str(ws)+'",follow=false,'+w+'}))'],check=True,stdout=subprocess.DEVNULL)
+        subprocess.Popen(['sh','-c','sleep .4; hyprctl eval \'hl.dispatch(hl.dsp.window.set_prop({prop="no_anim",value="unset",'+w+'}))\''],stdout=subprocess.DEVNULL,start_new_session=True)
     subprocess.run(['hyprctl','eval','hl.dispatch(hl.dsp.focus({window="address:'+address+'"})); hl.dispatch(hl.dsp.window.alter_zorder({window="address:'+address+'",mode="top"}))'],check=True,stdout=subprocess.DEVNULL)
     for _ in range(15):
         if query('activewindow').get('address')==address:break

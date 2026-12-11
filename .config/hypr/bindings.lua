@@ -285,4 +285,12 @@ o.bind("ALT + F12", "GSR: save 10 min replay", gsr .. "replay-save-10-min")
 
 -- Super+M minimize without needing the dock (Omarchy's version is a no-op with the dock off).
 -- Super+Tab lists minimized windows and restores them to the current workspace.
-o.rebind("SUPER + M", "Minimize window", "hyprctl dispatch 'hl.dsp.window.move({ workspace = \"special:minimized\", follow = false })'")
+-- no_anim during the move (like Omarchy's dock restore), unset 400ms later.
+o.rebind(
+	"SUPER + M",
+	"Minimize window",
+	[[w="window='address:$(hyprctl activewindow -j | jq -r .address)'"; ]]
+		.. [[hyprctl eval "hl.dispatch(hl.dsp.window.set_prop({prop='no_anim',value='1',$w})) ]]
+		.. [[hl.dispatch(hl.dsp.window.move({workspace='special:minimized',follow=false,$w}))"; ]]
+		.. [[sleep .4; hyprctl eval "hl.dispatch(hl.dsp.window.set_prop({prop='no_anim',value='unset',$w}))"]]
+)
