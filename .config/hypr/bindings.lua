@@ -282,3 +282,7 @@ o.bind("ALT + F10", "GSR: save replay", gsr .. "replay-save")
 o.bind("ALT + SHIFT + F10", "GSR: start/stop replay", gsr .. "toggle-replay")
 o.bind("ALT + F11", "GSR: save 1 min replay", gsr .. "replay-save-1-min")
 o.bind("ALT + F12", "GSR: save 10 min replay", gsr .. "replay-save-10-min")
+
+-- Super+M minimize without needing the dock (Omarchy's version is a no-op with the dock off).
+-- Super+Tab lists minimized windows and restores them to the current workspace.
+o.rebind("SUPER + M", "Minimize window", "hyprctl dispatch 'hl.dsp.window.move({ workspace = \"special:minimized\", follow = false })'")

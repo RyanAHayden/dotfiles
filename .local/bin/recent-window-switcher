@@ -13,7 +13,7 @@ def query(command):
     return json.loads(subprocess.check_output(['hyprctl','-j',command],text=True))
 
 def select(state, windows, active, backwards=False):
-    valid={w['address']:w for w in windows if w.get('mapped') and w.get('focusHistoryID',-1)>=0 and w.get('workspace',{}).get('id',-1)>0}
+    valid={w['address']:w for w in windows if w.get('mapped') and w.get('focusHistoryID',-1)>=0 and (w.get('workspace',{}).get('id',-1)>0 or w['workspace'].get('name')==MINIMIZED)}
     if not state or active.get('address') not in (state.get('last'),state.get('origin')):
         order=[w['address'] for w in sorted(valid.values(),key=lambda w:w['focusHistoryID'])]
         start=order.index(active['address']) if active.get('address') in order else 0
@@ -43,8 +43,13 @@ def close(state, address):
     if state.get('last')==address:state['last']=state['order'][state['index']]
     return state
 
+MINIMIZED='special:minimized'  # Super+M parks windows here (bindings.lua)
+
 def focus(address):
     if not valid_address(address):return
+    if any(w['address']==address and w['workspace'].get('name')==MINIMIZED for w in query('clients')):
+        ws=query('activeworkspace')['id']
+        subprocess.run(['hyprctl','eval','hl.dispatch(hl.dsp.window.move({workspace="'+str(ws)+'",follow=false,window="address:'+address+'"}))'],check=True,stdout=subprocess.DEVNULL)
     subprocess.run(['hyprctl','eval','hl.dispatch(hl.dsp.focus({window="address:'+address+'"})); hl.dispatch(hl.dsp.window.alter_zorder({window="address:'+address+'",mode="top"}))'],check=True,stdout=subprocess.DEVNULL)
     for _ in range(15):
         if query('activewindow').get('address')==address:break
