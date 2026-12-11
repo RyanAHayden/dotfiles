@@ -1,8 +1,11 @@
 #!/bin/bash
 # Toggle the DP monitor pin (see pin-monitors). To switch the LG's dual mode:
 # press once (unpin), switch the mode on the monitor, press again (pin the new EDID).
+# The unpin hint stays up until re-pin replaces it; nothing lands in notification history.
+id_file="${XDG_RUNTIME_DIR:-/tmp}/pin-monitors-notification"
+notify() { omarchy-notification-send -p --transient -r "$(cat "$id_file" 2>/dev/null || echo 0)" "$@" >"$id_file"; }
 if systemctl is-active -q pin-monitors; then
-  sudo -n systemctl stop pin-monitors && omarchy-notification-send --sticky 'Monitor unpinned' 'Switch the dual mode, then press again to re-pin'
+  sudo -n systemctl stop pin-monitors && notify --sticky 'Monitor unpinned' 'Switch the dual mode, then press again to re-pin'
 else
-  sudo -n systemctl start pin-monitors && omarchy-notification-send 'Monitor pinned'
-fi || omarchy-notification-send -u critical 'pin-monitors toggle failed'
+  sudo -n systemctl start pin-monitors && notify -t 3000 'Monitor pinned'
+fi || notify -u critical 'pin-monitors toggle failed'
