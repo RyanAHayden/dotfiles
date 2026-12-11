@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Start/stop face-awake (bar click + Omarchy menu > Trigger > Toggle).
+pat='^python3 .*/bin/face-awake$'
+if pkill -f "$pat"; then
+	omarchy-notification-send -u low "Face awake off"
+else
+	setsid -f ~/bin/face-awake >/dev/null 2>&1
+	omarchy-notification-send -u low "Face awake on"
+fi

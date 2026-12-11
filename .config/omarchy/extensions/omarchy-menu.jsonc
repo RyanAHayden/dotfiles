@@ -74,6 +74,13 @@
     "description": "Temporary custom resolution on the focused monitor, stretched by the monitor; empty = auto",
     "action": "~/bin/monitor-res"
   },
+  "trigger.toggle.face-awake": {
+    "icon": "󰄀",
+    "label": "Face Awake",
+    "description": "Stay awake while the webcam sees you looking; wake the screen when you return",
+    "checked": "pgrep -f '^python3 .*/bin/face-awake$' >/dev/null",
+    "action": "~/bin/face-awake-toggle"
+  },
   "trigger.toggle.repin-monitor": {
     "icon": "󰍹",
     "label": "Monitor Pin",

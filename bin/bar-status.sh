@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Omarchy bar command-module output: bar-status.sh mirror|focus|gpu|pin|awake. Prints nothing when there's nothing to show.
+# Omarchy bar command-module output: bar-status.sh mirror|focus|gpu|pin|awake|face. Prints nothing when there's nothing to show.
 case "$1" in
 mirror)
 	# Live state, not the toggle's flag file: they can disagree (e.g. after a TV replug).
@@ -30,6 +30,16 @@ awake)
 	# Only the controller's hold; a manual stay-awake shows on Omarchy's own indicator.
 	[ "$(cat "$HOME/.local/state/omarchy/indicators/stay-awake" 2>/dev/null)" = gamepad ] &&
 		echo '{"text":"󰊴","tooltip":"Kept awake by controller","class":"active"}'
+	;;
+face)
+	# Always shown so it stays clickable; highlighted while it's holding the screen awake.
+	if ! pgrep -f '^python3 .*/bin/face-awake$' >/dev/null; then
+		echo '{"text":"󰈉","tooltip":"Face awake off (click to start)"}'
+	elif omarchy-shell idle status 2>/dev/null | grep -q '"app":"face-awake"'; then
+		echo '{"text":"󰈈","tooltip":"Face awake: looking, staying awake (click to stop)","class":"active"}'
+	else
+		echo '{"text":"󰈈","tooltip":"Face awake: watching, no face (click to stop)"}'
+	fi
 	;;
 pads)
 	# Switch-mode pads only (hid-nintendo): Xbox-mode GuliKits report no battery. Levels, not percentages.

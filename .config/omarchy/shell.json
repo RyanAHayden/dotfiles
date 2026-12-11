@@ -41,6 +41,13 @@
           "type": "command"
         },
         {
+          "exec": "~/bin/bar-status.sh face",
+          "id": "face-awake",
+          "interval": 2,
+          "onClick": "~/bin/face-awake-toggle",
+          "type": "command"
+        },
+        {
           "exec": "~/bin/bar-status.sh awake",
           "id": "gamepad-awake",
           "interval": 2,
