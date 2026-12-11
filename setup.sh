@@ -60,6 +60,16 @@ later=() # what's left for you, printed at the end
 
 command -v stow >/dev/null || sudo pacman -S --needed --noconfirm stow
 cd "$DOTFILES"
+# ~/.bashrc is the machine's own file (installers append to it) and sources the shared .config/bash/rc.
+# An older setup stowed ~/.bashrc and kept machine lines in ~/.bashrc.local: fold those into it.
+# ponytail: a plain ~/.bashrc already there (Omarchy's default) is kept below ours, so Omarchy's rc loads twice
+if ! grep -qs '.config/bash/rc' ~/.bashrc; then
+  old=$([ -L ~/.bashrc ] || cat ~/.bashrc 2>/dev/null; cat ~/.bashrc.local 2>/dev/null || true)
+  rm -f ~/.bashrc
+  printf '%s\n' "# This machine's own shell lines; installers append here. Shared ones: ~/dotfiles/.config/bash/rc" \
+    'source ~/.config/bash/rc' "" "$old" >~/.bashrc
+  rm -f ~/.bashrc.local
+fi
 # stow --adopt replaces repo files with ones already on the machine; compare tracked changes before and after so
 # the end can list just those (not edits that were already there)
 changed() { git -C "$DOTFILES" status --porcelain -z --untracked-files=no | while IFS= read -r -d "" e; do echo "$(git -C "$DOTFILES" hash-object "${e:3}" 2>/dev/null) ${e:3}"; done; }

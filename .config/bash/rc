@@ -1,3 +1,5 @@
+# Shared shell setup, sourced by each machine's own ~/.bashrc (setup.sh writes that file; installers append to it)
+
 # Omarchy environment (OMARCHY_PATH + PATH), needed even for non-interactive shells
 [[ -r /usr/share/omarchy/default/bash/env-bootstrap ]] && source /usr/share/omarchy/default/bash/env-bootstrap
 
@@ -44,9 +46,6 @@ alias a='agent-runner --attach'
 # t [session] = attach (to named session if given), else new "Work"
 unalias t 2>/dev/null
 t() { tmux attach ${1:+-t "$1"} || tmux new -s "${1:-Work}"; }
-
-# Machine-specific stuff (SDK paths, installer PATH lines) lives here, untracked
-[ -f ~/.bashrc.local ] && . ~/.bashrc.local
 
 # Claude Code temp folders on disk, not the 16 GB /tmp tmpfs (filled it and broke every tool call)
 export CLAUDE_CODE_TMPDIR="$HOME/.cache/claude-tmp"

@@ -34,7 +34,7 @@ Extra packages: `omarchy pkg add wiremix mangohud` (setup.sh installs both)
 - sets up Sunshine if you say yes (default no)
 
 Boot, login, ssh, services, themes, games and the personal repos are left alone.
-Work-only shell lines go in `~/.bashrc.local`, work-only Hyprland rules in `~/.config/hypr/local.lua` (both untracked).
+Shared shell setup is `.config/bash/rc`. `~/.bashrc` is each machine's own untracked file that sources it, so installer lines and work-only shell lines land there, not in the repo (setup.sh writes it, folding in an old `~/.bashrc.local`). Work-only Hyprland rules go in `~/.config/hypr/local.lua` (untracked).
 
 `cop` launches Copilot with `--allow-all`; `cops` is the same under `clds`'s temporary sudo session.
 
