@@ -52,7 +52,10 @@
           "id": "gamepad-awake",
           "interval": 2,
           "type": "command"
-        },
+        }
+      ],
+      "centerBegin": [],
+      "centerEnd": [
         {
           "id": "omarchy.indicators",
           "items": [
@@ -63,8 +66,6 @@
           ]
         }
       ],
-      "centerBegin": [],
-      "centerEnd": [],
       "left": [
         {
           "id": "omarchy.menu"
@@ -146,6 +147,7 @@
       ],
       "tray": []
     },
+    "locked": true,
     "position": "top"
   },
   "disabledPlugins": [
