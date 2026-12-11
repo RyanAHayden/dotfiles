@@ -1,0 +1,15 @@
+# The shared sccache server (opentennis tools/check.sh reuses a running one): runner builds compile through it,
+# so it runs at the runner's priority instead of whichever terminal happened to start it.
+[Unit]
+Description=sccache server, low priority
+
+[Service]
+Environment=SCCACHE_NO_DAEMON=1 SCCACHE_IDLE_TIMEOUT=0 SCCACHE_CACHE_SIZE=60G
+ExecStart=/usr/bin/sccache --start-server
+ExecStop=/usr/bin/sccache --stop-server
+CPUWeight=idle
+Nice=19
+IOWeight=10
+
+[Install]
+WantedBy=default.target
