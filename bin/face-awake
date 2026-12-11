@@ -28,17 +28,19 @@ def looking():
     try:
         if not cap.isOpened():
             return True  # ponytail: busy cam == on a call == present
-        frame = None
-        for _ in range(8):  # OBSBOT: first ~4 frames dark while auto-exposure settles
+        frames = []
+        for i in range(20):  # OBSBOT: first ~4 frames dark while auto-exposure settles
             ok, f = cap.read()
-            frame = f if ok else frame
-        if frame is None:
+            if ok and i >= 6 and i % 3 == 0:
+                frames.append(f)
+        if not frames:
             return True
     finally:
         cap.release()
-    g = cv2.cvtColor(cv2.resize(frame, (640, 640 * frame.shape[0] // frame.shape[1])), cv2.COLOR_BGR2GRAY)
-    # ponytail: frontal-face Haar = "facing the screen"; a gaze model if side glances matter
-    return len(face.detectMultiScale(cv2.equalizeHist(g), 1.1, 6, minSize=(60, 60))) > 0
+    # ponytail: frontal-face Haar = "facing the screen"; any hit in ~5 frames, since an off-axis cam
+    # sees a turned-down face that only sometimes passes. A gaze/DNN model if this stays flaky.
+    return any(len(face.detectMultiScale(cv2.equalizeHist(cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)), 1.1, 4,
+                                          minSize=(60, 60))) for f in frames)
 
 
 cookie, last_seen = None, 0.0
