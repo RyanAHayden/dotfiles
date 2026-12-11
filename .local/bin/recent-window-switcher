@@ -149,7 +149,7 @@ def main():
             monitor=next((m['name'] for m in query('monitors') if m.get('focused')),None)
             lookup={w['address']:w for w in clients}
             # Keep snapshot indices stable if a window closes during selection.
-            state['windows']=[{'address':a,'title':lookup.get(a,{}).get('title','Closed window'),'class':lookup.get(a,{}).get('class','Window')} for a in state['order']]
+            state['windows']=[{'address':a,'title':lookup.get(a,{}).get('title','Closed window'),'class':lookup.get(a,{}).get('class','Window'),'minimized':lookup.get(a,{}).get('workspace',{}).get('name')==MINIMIZED} for a in state['order']]
             state['opened']=True;state['monitorName']=monitor
             write(state)
 

@@ -131,12 +131,22 @@ ShellRoot {
                             clip: true
                             ScreencopyView {
                                 id: preview
+                                opacity: card.modelData.minimized ? 0.35 : 1
                                 anchors.centerIn: parent
                                 captureSource: root.sourceFor(card.modelData.address)
                                 live: root.opened
                                 constraintSize: Qt.size(parent.width, parent.height)
                                 width: implicitWidth
                                 height: implicitHeight
+                            }
+                            // Super+M parked it on special:minimized; choosing it restores it here.
+                            Rectangle {
+                                visible: card.modelData.minimized === true
+                                anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; bottomMargin: 8 }
+                                width: minLabel.implicitWidth + 16; height: 22; radius: 11
+                                color: "#e0262832"
+                                border.color: "#9acbff"
+                                Text { id: minLabel; anchors.centerIn: parent; text: "Minimized"; color: "#9acbff"; font.pixelSize: 12; font.bold: true }
                             }
                             Text {
                                 anchors.centerIn: parent
