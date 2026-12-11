@@ -41,7 +41,7 @@ o.bind("SUPER + SHIFT + RETURN", "Browser (Blank window)", "uwsm-app -- zen-brow
 o.bind("SUPER + SHIFT + CTRL + N", "VS Code", "uwsm-app -- code")
 
 hl.unbind("SUPER + SHIFT + F") -- was: nautilus
-o.bind("SUPER + SHIFT + F","File manager", "uwsm-app -- dolphin --new-window")
+o.bind("SUPER + SHIFT + F", "File manager", "uwsm-app -- dolphin --new-window")
 hl.unbind("SUPER + ALT + SHIFT + F") -- was: nautilus
 o.bind(
 	"SUPER + ALT + SHIFT + F",
