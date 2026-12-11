@@ -34,6 +34,11 @@ o.bind(
 
 hl.unbind("SUPER + ALT + SPACE")
 o.bind("SUPER + ALT + SPACE", "Dictate", "omarchy dictation toggle") -- whichever backend is installed (superwhisper/voxtype)
+o.bind(
+	"SUPER + SHIFT + ALT + SPACE",
+	"Record meeting (start/stop)",
+	"voxtype meeting status --json | jq -e .active >/dev/null && voxtype meeting stop || voxtype meeting start"
+) -- on-device transcript in ~/.local/share/voxtype/meetings
 
 hl.unbind("SUPER + SHIFT + RETURN") -- was: Browser
 o.bind("SUPER + SHIFT + RETURN", "Browser (Blank window)", "uwsm-app -- zen-browser --blank-window")

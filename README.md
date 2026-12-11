@@ -12,7 +12,7 @@ Use at your own risk.
 - sets up Vencord from [vencord](https://github.com/RyanAHayden/vencord) (cloned to `~/vencord`): patches it into Discord and stows its settings (Discord's minimum window size off)
 - stows the LazyVim config from [nvim](https://github.com/RyanAHayden/nvim) (cloned to `~/nvim`) into `~/.config/nvim`, shared with hypr-mac
 - sets up Obsidian from [obsidian](https://github.com/RyanAHayden/obsidian) (cloned to `~/obsidian`) in the Syncthing-synced vault `~/sync/obsidian/notes`: vim mode, the Vimakase and Git plugins, Ctrl+H / Ctrl+L between the file explorer and the note, shared with hypr-mac
-- sets up Voxtype dictation (SUPER+ALT+SPACE) with its settings from `.config/voxtype`: the on-device Parakeet model instead of Whisper `base.en`, and a 10-minute limit instead of 60 seconds
+- sets up Voxtype dictation (SUPER+ALT+SPACE) with its settings from `.config/voxtype`: the on-device Parakeet model instead of Whisper `base.en`, and a 10-minute limit instead of 60 seconds. Meeting mode is on: SUPER+SHIFT+ALT+SPACE starts and stops an on-device recording of the room (mic only, audio kept, no time limit) into `~/.local/share/voxtype/meetings`. The model loads only while recording, so idle Voxtype uses almost nothing
 - installs [disktree](https://github.com/tobi/disktree) (disk space treemap) with its settings from `.config/disktree`
 - installs Syncthing and starts it at login (Arch's user unit, no browser page; GUI at http://127.0.0.1:8384)
 - installs Tailscale and starts `tailscaled`; logging in (and `gh auth login`) is left for you and listed at the end, so setup never stops to ask
