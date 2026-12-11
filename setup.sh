@@ -325,6 +325,9 @@ if pacman -Q xpadneo-dkms &>/dev/null; then sudo pacman -Rns --noconfirm xpadneo
 sudo rm -f /lib/modules/*/updates/dkms/hid-xpadneo.ko*  # unowned leftovers shadow the signed module
 sudo pacman -S --needed --noconfirm linux-omarchy-xpadneo xpadneo
 sudo install -Dm644 "$DOTFILES/etc/modprobe.d/xpadneo.conf" /etc/modprobe.d/xpadneo.conf
+# bfq: background (SCHED_IDLE) jobs get idle disk priority, so builds do not lag typing
+sudo install -Dm644 "$DOTFILES/etc/udev/rules.d/60-ioscheduler.rules" /etc/udev/rules.d/60-ioscheduler.rules
+sudo udevadm trigger -s block -c change
 sudo rm -f /etc/udev/rules.d/99-gulikit-no-ff.rules
 
 if ! omarchy-hw-laptop; then
