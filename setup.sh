@@ -237,6 +237,14 @@ fi
 echo "==> disktree (disk space treemap, Omarchy repo; its settings are stowed from .config/disktree)"
 sudo pacman -S --needed --noconfirm disktree-bin
 
+echo "==> dictation: Voxtype with Parakeet, 10 min limit (SUPER+ALT+SPACE; config stowed from .config/voxtype)"
+# not omarchy-install-dictation-voxtype: it stops to ask. Plain --download only fetches the Whisper model, so name it
+sudo pacman -S --needed --noconfirm wtype voxtype-bin
+voxtype setup --download --no-post-install --model "$(voxtype config get parakeet.model)"
+voxtype setup systemd
+systemctl --user enable --now voxtype.service
+omarchy-dictation-use voxtype
+
 echo "==> Syncthing (Arch's user unit: starts at login, no browser page)"
 # an old dotfiles override (removed) bound it to a mount that never exists, so it never ran; drop its stow link
 [ -L ~/.config/systemd/user/syncthing.service ] && [ ! -e ~/.config/systemd/user/syncthing.service ] && rm ~/.config/systemd/user/syncthing.service
