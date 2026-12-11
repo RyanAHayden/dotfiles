@@ -3,13 +3,14 @@
 
 Holds an org.freedesktop.ScreenSaver inhibit while a frontal face is visible. The Omarchy
 shell treats that like an app playing video: idle timers pause, and if the screensaver is
-already up it is stopped and the displays woken. The lock screen is never bypassed.
+already up it is stopped and the displays woken. Coming back to a locked screen lights the
+lock screen; it is never bypassed.
 The camera is opened only for each check, so calls can still use it; a busy camera counts
 as "present" (you're probably on a call).
 
   face-awake [--debug]     env: FACE_AWAKE_CAM, FACE_AWAKE_INTERVAL, FACE_AWAKE_AWAY
 """
-import os, sys, time
+import os, subprocess, sys, time
 import cv2, dbus
 
 CAM = os.environ.get("FACE_AWAKE_CAM", "/dev/video0")
@@ -17,8 +18,10 @@ INTERVAL = float(os.environ.get("FACE_AWAKE_INTERVAL", 3))  # seconds between ch
 AWAY = float(os.environ.get("FACE_AWAKE_AWAY", 15))         # no face this long -> release
 DEBUG = "--debug" in sys.argv
 
-face = cv2.CascadeClassifier("/usr/share/opencv5/haarcascades/haarcascade_frontalface_default.xml")
-assert not face.empty(), "haar cascade missing"
+cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)
+# YuNet (opencv_zoo face_detection_yunet_2023mar.onnx): copes with the off-axis cam's turned-down face.
+face = cv2.FaceDetectorYN.create(os.path.join(os.path.dirname(os.path.realpath(__file__)), "face-awake.onnx"),
+                                 "", (640, 480), 0.7)
 ss = dbus.Interface(dbus.SessionBus().get_object("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver"),
                     "org.freedesktop.ScreenSaver")
 
@@ -29,18 +32,20 @@ def looking():
         if not cap.isOpened():
             return True  # ponytail: busy cam == on a call == present
         frames = []
-        for i in range(20):  # OBSBOT: first ~4 frames dark while auto-exposure settles
+        for i in range(13):  # OBSBOT: first ~4 frames dark while auto-exposure settles
             ok, f = cap.read()
-            if ok and i >= 6 and i % 3 == 0:
+            if ok and i in (6, 9, 12):
                 frames.append(f)
         if not frames:
             return True
     finally:
         cap.release()
-    # ponytail: frontal-face Haar = "facing the screen"; any hit in ~5 frames, since an off-axis cam
-    # sees a turned-down face that only sometimes passes. A gaze/DNN model if this stays flaky.
-    return any(len(face.detectMultiScale(cv2.equalizeHist(cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)), 1.1, 4,
-                                          minSize=(60, 60))) for f in frames)
+
+    def hit(f):
+        face.setInputSize((f.shape[1], f.shape[0]))
+        return face.detect(f)[1] is not None
+    # ponytail: "a face toward the camera" stands in for "looking at the screen"; no gaze tracking
+    return any(hit(f) for f in frames)
 
 
 cookie, last_seen = None, 0.0
@@ -51,6 +56,10 @@ while True:
         last_seen = now
     if seen and cookie is None:
         cookie = ss.Inhibit("face-awake", "you're looking at the screen")
+        # The lock screen blanks after 5s and ignores inhibits: light it (password still needed).
+        # ponytail: only on return, not every check; display wake can do DDC writes
+        if subprocess.run(["omarchy-shell", "lock", "isLocked"], capture_output=True, text=True).stdout.strip() == "true":
+            subprocess.run(["omarchy-shell", "lock", "wake"], capture_output=True)
     elif cookie is not None and now - last_seen > AWAY:
         ss.UnInhibit(cookie)
         cookie = None
