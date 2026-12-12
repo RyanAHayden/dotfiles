@@ -6,6 +6,11 @@ case "${f,,}" in
   *.zip|*.jar|*.apk) p=zip ;;
   *.tar|*.tar.*|*.tgz|*.tbz2|*.txz|*.tzst) p=tar ;;
   *.ar|*.deb) p=ar ;;
-  *) exec dolphin --select "$f" ;;  # ponytail: rar etc. unsupported by kio, just reveal
+  *.rar)  # kio can't browse rar: extract next to it with 7z, then open the folder
+    d=${f%.*}
+    notify-send "Extracting" "${f##*/}"
+    if 7z x -y -o"$d" "$f" >/dev/null; then exec dolphin --new-window "$d"
+    else notify-send -u critical "Extract failed" "${f##*/}"; exit 1; fi ;;
+  *) exec dolphin --select "$f" ;;  # ponytail: other formats unsupported by kio, just reveal
 esac
 exec dolphin --new-window "$p:$f/"
