@@ -159,9 +159,10 @@ if [ "$SUNSHINE" = y ]; then
   # keep its ports out of the ephemeral range, or an outgoing connection can take 47984 and crash-loop it
   sudo install -Dm644 "$DOTFILES/etc/sysctl.d/90-sunshine-ports.conf" /etc/sysctl.d/90-sunshine-ports.conf
   sudo sysctl -q -p /etc/sysctl.d/90-sunshine-ports.conf
-  # KMS capture; without it Sunshine falls back to the screen-share portal and asks for an output on every start
+  # wlr capture (Hyprland's screencopy); without a capture line Sunshine falls back to the screen-share portal and
+  # asks for an output on every start. Not kms: on Hyprland that streamed a black screen (2026-12-11)
   mkdir -p ~/.config/sunshine
-  grep -qs '^capture *=' ~/.config/sunshine/sunshine.conf || echo "capture = kms" >>~/.config/sunshine/sunshine.conf
+  grep -qs '^capture *=' ~/.config/sunshine/sunshine.conf || echo "capture = wlr" >>~/.config/sunshine/sunshine.conf
   systemctl --user enable --now app-dev.lizardbyte.app.Sunshine.service
   if command -v ufw >/dev/null; then
     for p in tcp:47984 tcp:47989 tcp:48010 udp:5353 udp:47998 udp:47999 udp:48000 udp:48002 udp:48010; do
@@ -192,6 +193,85 @@ if [ "$SUNSHINE" = y ]; then
   later+=("Sunshine: pair Moonlight with its PIN in Sunshine Admin, or remotely: sunshine-pair <PIN>")
 fi
 
+# Moonlight (Omarchy ships it): send Super and the other system shortcuts to the PC you stream, not this desktop's
+# Hyprland. Moonlight's "Capture system keyboard shortcuts: always" (capturesyskeys 2; 1 = fullscreen only); it
+# inhibits Hyprland's binds only while the stream window has focus. Ctrl+Alt+Shift+Z hands the keyboard back.
+# Edited in place: the file also holds paired hosts and certs. Moonlight saves over it on exit, so not while it runs.
+if command -v moonlight >/dev/null && ! pgrep -x moonlight >/dev/null; then
+  ml_conf="$HOME/.config/Moonlight Game Streaming Project/Moonlight.conf"
+  mkdir -p "${ml_conf%/*}"
+  [ -s "$ml_conf" ] || printf '[General]\n' >"$ml_conf"
+  grep -q '^\[General\]' "$ml_conf" || sed -i '1i [General]' "$ml_conf"
+  ml_set() { # key value [keep]: keep = only when unset, so a choice made in Moonlight's settings stays
+    if grep -q "^$1=" "$ml_conf"; then
+      [ -n "${3:-}" ] || sed -i "s/^$1=.*/$1=$2/" "$ml_conf"
+    else
+      sed -i "/^\\[General\\]/a $1=$2" "$ml_conf"
+    fi
+  }
+  ml_set capturesyskeys 2
+  # Unset, Moonlight streams its low default and stretches it. Stream at this PC's biggest monitor's native size;
+  # 80 Mbps is Moonlight's own pick for 4K60 (fine on the LAN, may stutter over Tailscale from away)
+  ml_mode=$(hyprctl monitors all -j 2>/dev/null | jq -r 'max_by(.width*.height) | "\(.width) \(.height)"')
+  if [ -n "$ml_mode" ] && [ "$ml_mode" != null ]; then
+    ml_set width "${ml_mode% *}" keep
+    ml_set height "${ml_mode#* }" keep
+    ml_set fps 60 keep
+    ml_set bitrate 80000 keep
+  fi
+fi
+
+echo "==> Zen (github.com/RyanAHayden/zen, shared with hypr-mac; work PCs too)"
+[ -d ~/zen ] || git clone -q https://github.com/RyanAHayden/zen ~/zen
+~/zen/setup.sh
+
+echo "==> no window titlebars (Omarchy 4.6 adds buttons to every floating window; it skips them when the plugin is missing)"
+if pacman -Q omarchy-hyprland-titlebars &>/dev/null; then
+  sudo pacman -Rns --noconfirm omarchy-hyprland-titlebars
+  hyprctl reload >/dev/null 2>&1 || true
+fi
+
+omarchy theme install https://github.com/RyanAHayden/ryha-omarchy-theme
+
+echo "==> Spotify (SUPER+SHIFT+M, .config/hypr/bindings.lua; no ARM Linux client, so a web app there)"
+if omarchy-hw-x86; then
+  omarchy pkg add spotify
+else
+  [ -f ~/.local/share/applications/Spotify.desktop ] || omarchy-webapp-install Spotify https://open.spotify.com/ \
+    https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/spotify.png
+fi
+
+echo "==> dictation: Voxtype with Parakeet, 10 min limit (SUPER+ALT+SPACE; config stowed from .config/voxtype)"
+# not omarchy-install-dictation-voxtype: it stops to ask. Plain --download only fetches the Whisper model, so name it
+sudo pacman -S --needed --noconfirm wtype voxtype-bin
+voxtype setup --download --no-post-install --model "$(voxtype config get parakeet.model)"
+voxtype setup systemd
+systemctl --user enable --now voxtype.service
+omarchy-dictation-use voxtype
+
+echo "==> Syncthing (Arch's user unit: starts at login, no browser page)"
+# an old dotfiles override (removed) bound it to a mount that never exists, so it never ran; drop its stow link
+[ -L ~/.config/systemd/user/syncthing.service ] && [ ! -e ~/.config/systemd/user/syncthing.service ] && rm ~/.config/systemd/user/syncthing.service
+command -v syncthing >/dev/null || sudo pacman -S --needed --noconfirm syncthing # skip if syncthing-bin (AUR) already provides it
+systemctl --user daemon-reload
+systemctl --user enable --now syncthing.service
+
+echo "==> Tailscale (installed and started here; login is left for later)"
+sudo pacman -S --needed --noconfirm tailscale
+sudo systemctl enable --now tailscaled.service
+if ! tailscale status >/dev/null 2>&1; then
+  # Omarchy's installer re-checks the package/service, then logs in, makes you operator, sets up Taildrop + web app
+  later+=("Tailscale: omarchy install service tailscale (opens a login link)")
+fi
+
+echo "==> nvim config (github.com/RyanAHayden/nvim, shared with hypr-mac)"
+[ -d ~/nvim ] || git clone -q https://github.com/RyanAHayden/nvim ~/nvim
+~/nvim/setup.sh
+
+echo "==> menu: Remove rows only show when searching inside Remove (post-update hook re-patches after updates)"
+"$DOTFILES/.config/omarchy/hooks/post-update.d/hide-remove-from-search"
+omarchy-restart-shell >/dev/null 2>&1 || true
+
 if $work; then
   finish
   exit 0
@@ -200,8 +280,6 @@ fi
 # Frame-cap Vulkan layer (bin/fps-cap.sh); built here, the .so is gitignored
 sudo pacman -S --needed --noconfirm vulkan-headers mangohud
 cc -O2 -shared -fPIC -fvisibility=hidden -o "$DOTFILES/.local/share/fps-cap/libfpscap.so" "$DOTFILES/.local/share/fps-cap/fpscap.c"
-
-omarchy theme install https://github.com/RyanAHayden/ryha-omarchy-theme
 
 echo "==> remove Omarchy's preinstalled web apps (first run only, so ones added later stay)"
 # by name, never `omarchy webapp remove all`: that also deletes web apps you made yourself (it wiped them 2026-11-15)
@@ -231,61 +309,26 @@ else
   later+=("GitHub: gh auth login, then re-run ./setup.sh (sets git's credential helper)")
 fi
 
-echo "==> Discord, Spotify, Steam (.config/hypr/bindings.lua)"
-# Discord SUPER+SHIFT+C, Spotify SUPER+SHIFT+M: neither ships an ARM Linux client, so web apps there
-# (the bindings and scratchpad rules match either window)
+echo "==> Discord (SUPER+SHIFT+C, .config/hypr/bindings.lua; no ARM Linux client, so a web app there)"
+# the bindings and scratchpad rules match either window
 if omarchy-hw-x86; then
-  omarchy pkg add discord spotify
+  omarchy pkg add discord
 else
-  apps=~/.local/share/applications
-  [ -f "$apps/Discord.desktop" ] || omarchy-webapp-install Discord https://discord.com/channels/@me \
+  [ -f ~/.local/share/applications/Discord.desktop ] || omarchy-webapp-install Discord https://discord.com/channels/@me \
     https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/discord.png
-  [ -f "$apps/Spotify.desktop" ] || omarchy-webapp-install Spotify https://open.spotify.com/ \
-    https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/spotify.png
 fi
 
 echo "==> disktree (disk space treemap, Omarchy repo; its settings are stowed from .config/disktree)"
 sudo pacman -S --needed --noconfirm disktree-bin
 
-echo "==> dictation: Voxtype with Parakeet, 10 min limit (SUPER+ALT+SPACE; config stowed from .config/voxtype)"
-# not omarchy-install-dictation-voxtype: it stops to ask. Plain --download only fetches the Whisper model, so name it
-sudo pacman -S --needed --noconfirm wtype voxtype-bin
-voxtype setup --download --no-post-install --model "$(voxtype config get parakeet.model)"
-voxtype setup systemd
-systemctl --user enable --now voxtype.service
-omarchy-dictation-use voxtype
-
-echo "==> Syncthing (Arch's user unit: starts at login, no browser page)"
-# an old dotfiles override (removed) bound it to a mount that never exists, so it never ran; drop its stow link
-[ -L ~/.config/systemd/user/syncthing.service ] && [ ! -e ~/.config/systemd/user/syncthing.service ] && rm ~/.config/systemd/user/syncthing.service
-command -v syncthing >/dev/null || sudo pacman -S --needed --noconfirm syncthing # skip if syncthing-bin (AUR) already provides it
-systemctl --user daemon-reload
-systemctl --user enable --now syncthing.service
-
 echo "==> Fcitx5 off (not needed: plain US layout only)"
 # mask, not disable: Omarchy re-enables the unit on update, and the mask also blocks its D-Bus activation
 systemctl --user mask --now omarchy-fcitx5.service
-
-echo "==> Tailscale (installed and started here; login is left for later)"
-sudo pacman -S --needed --noconfirm tailscale
-sudo systemctl enable --now tailscaled.service
-if ! tailscale status >/dev/null 2>&1; then
-  # Omarchy's installer re-checks the package/service, then logs in, makes you operator, sets up Taildrop + web app
-  later+=("Tailscale: omarchy install service tailscale (opens a login link)")
-fi
-
-echo "==> Zen (github.com/RyanAHayden/zen, shared with hypr-mac)"
-[ -d ~/zen ] || git clone -q https://github.com/RyanAHayden/zen ~/zen
-~/zen/setup.sh
 
 echo "==> Vencord (github.com/RyanAHayden/vencord, shared with hypr-mac)"
 # it also patches Vencord into Discord, which Discord updates undo: re-run ~/vencord/setup.sh after one
 [ -d ~/vencord ] || git clone -q https://github.com/RyanAHayden/vencord ~/vencord
 ~/vencord/setup.sh
-
-echo "==> nvim config (github.com/RyanAHayden/nvim, shared with hypr-mac)"
-[ -d ~/nvim ] || git clone -q https://github.com/RyanAHayden/nvim ~/nvim
-~/nvim/setup.sh
 
 echo "==> Obsidian (github.com/RyanAHayden/obsidian, shared with hypr-mac)"
 # also re-run it if a phone switches vim mode off in the synced vault
@@ -297,16 +340,6 @@ if [ "$STEAM" = y ]; then
   [ -d ~/steam ] || git clone -q https://github.com/RyanAHayden/steam ~/steam
   ~/steam/setup.sh
 fi
-
-echo "==> no window titlebars (Omarchy 4.6 adds buttons to every floating window; it skips them when the plugin is missing)"
-if pacman -Q omarchy-hyprland-titlebars &>/dev/null; then
-  sudo pacman -Rns --noconfirm omarchy-hyprland-titlebars
-  hyprctl reload >/dev/null 2>&1 || true
-fi
-
-echo "==> menu: Remove rows only show when searching inside Remove (post-update hook re-patches after updates)"
-"$DOTFILES/.config/omarchy/hooks/post-update.d/hide-remove-from-search"
-omarchy-restart-shell >/dev/null 2>&1 || true
 
 if ! omarchy-hw-laptop; then # desktop only (laptop mode, as in .config/hypr/laptop.lua)
   echo "==> passwordless reboot-to-windows (efibootmgr --bootnext 0001)"

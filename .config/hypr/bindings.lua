@@ -299,3 +299,35 @@ o.rebind(
 		.. [[hl.dispatch(hl.dsp.window.move({workspace='special:minimized',follow=false,$w}))"; ]]
 		.. [[sleep .4; hyprctl eval "hl.dispatch(hl.dsp.window.set_prop({prop='no_anim',value='unset',$w}))"]]
 )
+
+-- Moonlight: setup.sh sets it to capture system keys, so Super goes to the streamed PC. Hold Right Super to use
+-- this desktop's shortcuts meanwhile: the press sends Moonlight its own release-capture chord (Ctrl+Alt+Shift+Z,
+-- frees mouse and keyboard), the release sends it again to recapture. dont_inhibit: fires while Moonlight inhibits
+-- Hyprland's binds. Left and right Super share one modifier, so the Super_R key itself is what's bound.
+do
+	local function moonlight_focused()
+		local w = hl.get_active_window()
+		return w ~= nil and w.class == "com.moonlight_stream.Moonlight"
+	end
+	local function toggle_capture()
+		local chord = { mods = "CTRL ALT SHIFT", key = "Z" }
+		hl.dispatch(hl.dsp.send_key_state({ mods = chord.mods, key = chord.key, state = "down" }))
+		hl.timer(function()
+			hl.dispatch(hl.dsp.send_key_state({ mods = chord.mods, key = chord.key, state = "up" }))
+		end, { timeout = 50, type = "oneshot" })
+	end
+	local released = false
+	o.bind_hold("SUPER + Super_R", "Moonlight: local shortcuts while held", function()
+		if moonlight_focused() then
+			released = true
+			toggle_capture()
+		end
+	end, "Moonlight: back to the stream", function()
+		if released then
+			released = false
+			if moonlight_focused() then
+				toggle_capture()
+			end
+		end
+	end, { ignore_mods = true, dont_inhibit = true })
+end

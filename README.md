@@ -32,8 +32,15 @@ Extra packages: `omarchy pkg add wiremix mangohud` (setup.sh installs both)
 - clears links to files the repo no longer has
 - installs the apps the keybindings launch (KeePassXC, wiremix, dolphin)
 - sets up Sunshine if you say yes (default no)
+- sets up Zen from [zen](https://github.com/RyanAHayden/zen) (cloned to `~/zen`)
+- removes the window titlebars (`omarchy-hyprland-titlebars`)
+- installs the ryha-omarchy theme
+- installs Spotify
+- sets up Voxtype dictation, Syncthing and Tailscale (as above)
+- stows the nvim config from [nvim](https://github.com/RyanAHayden/nvim) (cloned to `~/nvim`)
+- applies the menu patch (Remove rows only show when searching inside Remove)
 
-Boot, login, ssh, services, themes, games and the personal repos are left alone.
+Boot, login, ssh, other services, Discord, games and the other personal repos (Vencord, Obsidian, Steam) are left alone.
 Shared shell setup is `.config/bash/rc`. `~/.bashrc` is each machine's own untracked file that sources it, so installer lines and work-only shell lines land there, not in the repo (setup.sh writes it, folding in an old `~/.bashrc.local`). Work-only Hyprland rules go in `~/.config/hypr/local.lua` (untracked).
 
 `cop` launches Copilot with `--allow-all`; `cops` is the same under `clds`'s temporary sudo session.
