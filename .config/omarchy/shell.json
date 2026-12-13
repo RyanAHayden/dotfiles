@@ -112,15 +112,14 @@
           "id": "omarchy.monitor"
         },
         {
-          "birthYear": 0,
-          "format": "dddd hh:mm AP",
-          "formatAlt": "d MMMM 'W'ww yyyy",
           "id": "omarchy.clock",
+          "birthYear": 0,
+          "format": "dddd h:mm AP",
+          "formatAlt": "d MMMM 'W'ww yyyy",
           "lifeExpectancy": 90,
           "verticalFormat": "hh\n—\nmm\nAP"
         },
         {
-          "id": "omarchy.elsewhen",
           "cities": [
             {
               "name": "New York",
@@ -142,7 +141,8 @@
               "name": "Los Angeles",
               "zone": "America/Los_Angeles"
             }
-          ]
+          ],
+          "id": "omarchy.elsewhen"
         }
       ],
       "tray": []
@@ -150,6 +150,9 @@
     "locked": true,
     "position": "top"
   },
+  "cloneSourceRestores": [
+    "ryha.clipboard"
+  ],
   "disabledPlugins": [
     "omarchy.battery",
     "omarchy.wifiqr",
@@ -173,8 +176,5 @@
       "id": "ryha.clipboard"
     }
   ],
-  "version": 1,
-  "cloneSourceRestores": [
-    "ryha.clipboard"
-  ]
+  "version": 1
 }

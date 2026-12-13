@@ -75,12 +75,16 @@ o.window({ tag = "drpopup" }, {
 -- game views and CRT captures show true colors and nothing behind bleeds through.
 o.window({ class = "^Unity$" }, { tag = "-default-opacity", opacity = "1 1" })
 
--- open-tennis test windows (the remaster's --shot runs are titled "Hot Shots Tennis (shot)";
--- a normal launch is plain "Hot Shots Tennis" and opens normally) open on workspace 1
--- without taking focus, and drop under every other window there as soon as they map.
--- ponytail: Hyprland draws floating windows above tiled ones, so a floating test
--- window still covers a *tiled* focused window; float yours to keep it on top.
-o.window({ title = "^Hot Shots Tennis \\(shot\\)$" }, { workspace = "1 silent", no_initial_focus = true })
+-- open-tennis test windows go to the hidden special workspace "hsttest", floating, never focused (like local.lua's
+-- partyboard-test): the runners' PCSX2 copies (tools/pcsx2-hst.sh with HST_PCSX2=N) start through Hyprland's exec with
+-- the tag hsttest (their class is pcsx2-qt like the user's own PCSX2); the remaster's --shot and unattended (HST_BG)
+-- runs are titled "Hot Shots Tennis (shot)" (a normal launch is "OpenTennis" and opens normally). Activation and
+-- fullscreen/maximize requests are refused, so neither pulls the hidden workspace up or takes focus.
+-- To look at one: show the special workspace hsttest.
+o.window({ tag = "hsttest" }, { workspace = "special:hsttest silent", float = true, no_initial_focus = true,
+	focus_on_activate = false, suppress_event = "activate activatefocus fullscreen maximize" })
+o.window({ title = "^Hot Shots Tennis \\(shot\\)$" }, { workspace = "special:hsttest silent", float = true, no_initial_focus = true,
+	focus_on_activate = false, suppress_event = "activate activatefocus fullscreen maximize" })
 
 -- Scratchpad apps (toggled by ~/bin/scratch-app from bindings.lua)
 -- (ARM has no Discord/Spotify clients, so setup.sh installs web apps: Chromium names those windows chrome-<url>-Default)
@@ -190,9 +194,6 @@ hl.on("window.open", function(w)
 			end, { timeout = 700, type = "oneshot" })
 		end
 		fullscreen_later(w.address)
-	end
-	if w.title == "Hot Shots Tennis (shot)" then
-		hl.dispatch(hl.dsp.window.alter_zorder({ mode = "bottom", window = "address:" .. w.address }))
 	end
 end)
 
