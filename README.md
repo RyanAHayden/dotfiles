@@ -38,6 +38,7 @@ Extra packages: `omarchy pkg add wiremix mangohud` (setup.sh installs both)
 - installs Spotify
 - sets up Voxtype dictation, Syncthing and Tailscale (as above)
 - stows the nvim config from [nvim](https://github.com/RyanAHayden/nvim) (cloned to `~/nvim`)
+- sets up VS Code with [lazycode](https://github.com/RyanAHayden/lazycode) (cloned to `~/lazycode`): its extensions, keybindings linked, settings copied on first run
 - applies the menu patch (Remove rows only show when searching inside Remove)
 - turns the dock off (just that setting, even when the PC keeps its own `shell.json`)
 - removes Omarchy's preinstalled web apps (first run only), points git at the `gh` login, installs disktree, turns Fcitx5 off and sets up the laptop keys (as above)

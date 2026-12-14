@@ -150,6 +150,12 @@ sudo pacman -S --needed --noconfirm kio-extras xdg-desktop-portal-kde
 for m in $(sed -n 's/^MimeType=//p' "$DOTFILES/.local/share/applications/dolphin-archive.desktop" | tr ';' ' '); do
   xdg-mime default dolphin-archive.desktop "$m"
 done
+# a work PC keeps its own portals file (Omarchy's, with Folio as the picker): set just the picker in it
+portals=~/.config/xdg-desktop-portal/hyprland-portals.conf
+if [ -f "$portals" ] && [ ! -L "$portals" ] && ! grep -qx 'org.freedesktop.impl.portal.FileChooser=kde' "$portals"; then
+  sed -i -e '/^org\.freedesktop\.impl\.portal\.FileChooser=/d' -e '/^\[preferred\]$/a org.freedesktop.impl.portal.FileChooser=kde' "$portals"
+  systemctl --user restart xdg-desktop-portal.service || true
+fi
 
 if [ "$SUNSHINE" = y ]; then
   echo "==> Sunshine (connect with Moonlight; admin at https://localhost:47990)"
@@ -254,7 +260,12 @@ echo "==> Syncthing (Arch's user unit: starts at login, no browser page)"
 [ -L ~/.config/systemd/user/syncthing.service ] && [ ! -e ~/.config/systemd/user/syncthing.service ] && rm ~/.config/systemd/user/syncthing.service
 command -v syncthing >/dev/null || sudo pacman -S --needed --noconfirm syncthing # skip if syncthing-bin (AUR) already provides it
 systemctl --user daemon-reload
-systemctl --user enable --now syncthing.service
+if [ -e ~/.config/autostart/Syncthing-GTK.desktop ]; then
+  # Syncthing-GTK starts its own syncthing at login; the unit would fight it for the lock
+  systemctl --user disable --now syncthing.service 2>/dev/null || true
+else
+  systemctl --user enable --now syncthing.service
+fi
 
 echo "==> Tailscale (installed and started here; login is left for later)"
 sudo pacman -S --needed --noconfirm tailscale
@@ -267,6 +278,23 @@ fi
 echo "==> nvim config (github.com/RyanAHayden/nvim, shared with hypr-mac)"
 [ -d ~/nvim ] || git clone -q https://github.com/RyanAHayden/nvim ~/nvim
 ~/nvim/setup.sh
+
+echo "==> VS Code with lazycode (github.com/RyanAHayden/lazycode: Vim with LazyVim-style keys)"
+command -v code >/dev/null || omarchy-pkg-add visual-studio-code-bin
+[ -d ~/lazycode ] || git clone -q https://github.com/RyanAHayden/lazycode ~/lazycode
+for ext in vscodevim.vim VSpaceCode.whichkey eamodio.gitlens hoovercj.vscode-settings-cycler; do
+  code --install-extension "$ext" >/dev/null
+done
+vsc=~/.config/Code/User
+mkdir -p "$vsc"
+# keybindings are linked; settings are copied once, since Omarchy's theme and each PC's paths are written into them
+ln -sfn ~/lazycode/config/keybindings.json "$vsc/keybindings.json"
+if ! grep -q '"vim\.' "$vsc/settings.json" 2>/dev/null; then
+  cp ~/lazycode/config/settings.json "$vsc/settings.json"
+  omarchy-theme-set-vscode >/dev/null 2>&1 || true
+fi
+# VS Code keeps its logins in the keyring (what omarchy-install-editor-vscode sets)
+[ -f ~/.vscode/argv.json ] || { mkdir -p ~/.vscode && printf '{\n  "password-store": "gnome-libsecret"\n}\n' >~/.vscode/argv.json; }
 
 echo "==> menu: Remove rows only show when searching inside Remove (post-update hook re-patches after updates)"
 "$DOTFILES/.config/omarchy/hooks/post-update.d/hide-remove-from-search"

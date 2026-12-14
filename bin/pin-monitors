@@ -4,7 +4,8 @@
 # sees zero monitors and crashes when a window maps. Forcing the connector on with
 # its current EDID keeps it present. Runtime-only: nothing persists across reboots.
 # Run as root (via pin-monitors.service; not enabled at boot, it forced 60Hz). `pin-monitors off` unpins.
-# Only DP connectors: the TV (HDMI) should still look unplugged when it's off.
+# Only DP connectors, so the TV (HDMI) still looks unplugged when it's off; with no DP monitor connected
+# (a work PC with its monitor on HDMI) it pins whatever is connected instead.
 # To switch the LG dual mode (4K@240 <-> 1080p@480): unpin, switch, re-pin (pin-monitors-toggle does it):
 #   sudo systemctl stop pin-monitors; <switch mode>; sudo systemctl start pin-monitors
 # The service runs a root-owned copy: sudo install -m755 ~/dotfiles/bin/pin-monitors /usr/local/bin/
@@ -27,7 +28,9 @@ fi
 mkdir -p "$fw"
 printf '%s' "$fw" > "$fw_param"
 pins=()
-for c in /sys/class/drm/card*-DP-*; do
+conns=(/sys/class/drm/card*-DP-*)
+grep -qx connected "${conns[@]/%//status}" 2>/dev/null || conns=(/sys/class/drm/card*-HDMI-*)
+for c in "${conns[@]}"; do
   name=${c##*/}; conn=${name#*-}
   [[ $(cat "$c/status") == connected ]] || continue
   cat "$c/edid" > "$fw/$conn.bin"
