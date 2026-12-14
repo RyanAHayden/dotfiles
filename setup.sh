@@ -272,21 +272,15 @@ echo "==> menu: Remove rows only show when searching inside Remove (post-update 
 "$DOTFILES/.config/omarchy/hooks/post-update.d/hide-remove-from-search"
 omarchy-restart-shell >/dev/null 2>&1 || true
 
-if $work; then
-  finish
-  exit 0
-fi
-
-# Frame-cap Vulkan layer (bin/fps-cap.sh); built here, the .so is gitignored
-sudo pacman -S --needed --noconfirm vulkan-headers mangohud
-cc -O2 -shared -fPIC -fvisibility=hidden -o "$DOTFILES/.local/share/fps-cap/libfpscap.so" "$DOTFILES/.local/share/fps-cap/fpscap.c"
+echo "==> dock off (only this setting: a work PC keeps its own shell.json)"
+[ "$(omarchy-dock visibility)" = off ] || omarchy-dock visibility off
 
 echo "==> remove Omarchy's preinstalled web apps (first run only, so ones added later stay)"
 # by name, never `omarchy webapp remove all`: that also deletes web apps you made yourself (it wiped them 2026-11-15)
 first_run_done="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/webapps-removed"
 if [ ! -e "$first_run_done" ]; then
   for app in HEY Basecamp WhatsApp "Google Photos" "Google Contacts" "Google Messages" "Google Maps" \
-    ChatGPT YouTube GitHub X Figma Discord Zoom Fizzy; do # Omarchy's stock list (ARM re-adds Discord below)
+    ChatGPT YouTube GitHub X Figma Discord Zoom Fizzy; do # Omarchy's stock list (a home ARM PC re-adds Discord below)
     f=~/.local/share/applications/"$app".desktop
     # symlinks are our own web apps, stowed from .local/share/applications above
     [ -f "$f" ] && [ ! -L "$f" ] && OMARCHY_REMOVE_NOTIFY=false omarchy-webapp-remove "$app"
@@ -309,6 +303,35 @@ else
   later+=("GitHub: gh auth login, then re-run ./setup.sh (sets git's credential helper)")
 fi
 
+echo "==> disktree (disk space treemap, Omarchy repo; its settings are stowed from .config/disktree)"
+sudo pacman -S --needed --noconfirm disktree-bin
+
+echo "==> Fcitx5 off (not needed: plain US layout only)"
+# mask, not disable: Omarchy re-enables the unit on update, and the mask also blocks its D-Bus activation
+systemctl --user mask --now omarchy-fcitx5.service
+
+echo "==> laptop keys: Caps = Ctrl, Fn + hjkl = arrows (keyd; on by default on laptops, toggle with bin/laptop-keys or SUPER+CTRL+ALT+K)"
+sudo pacman -S --needed --noconfirm keyd
+sudo install -Dm644 "$DOTFILES/etc/keyd/default.conf" /etc/keyd/default.conf
+sudo install -m 440 -o root -g root "$DOTFILES/etc/sudoers.d/laptop-keys" /etc/sudoers.d/laptop-keys
+# laptop mode: on by default (first run only, so turning it off with laptop-keys sticks); desktop stays off
+laptop_keys_done="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/laptop-keys-enabled"
+if omarchy-hw-laptop && [ ! -e "$laptop_keys_done" ]; then
+  sudo systemctl enable --now keyd
+  mkdir -p "$(dirname "$laptop_keys_done")" && touch "$laptop_keys_done"
+fi
+# pick up a changed config if it's already on
+systemctl is-active --quiet keyd && sudo keyd reload
+
+if $work; then
+  finish
+  exit 0
+fi
+
+# Frame-cap Vulkan layer (bin/fps-cap.sh); built here, the .so is gitignored
+sudo pacman -S --needed --noconfirm vulkan-headers mangohud
+cc -O2 -shared -fPIC -fvisibility=hidden -o "$DOTFILES/.local/share/fps-cap/libfpscap.so" "$DOTFILES/.local/share/fps-cap/fpscap.c"
+
 echo "==> Discord (SUPER+SHIFT+C, .config/hypr/bindings.lua; no ARM Linux client, so a web app there)"
 # the bindings and scratchpad rules match either window
 if omarchy-hw-x86; then
@@ -317,13 +340,6 @@ else
   [ -f ~/.local/share/applications/Discord.desktop ] || omarchy-webapp-install Discord https://discord.com/channels/@me \
     https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/discord.png
 fi
-
-echo "==> disktree (disk space treemap, Omarchy repo; its settings are stowed from .config/disktree)"
-sudo pacman -S --needed --noconfirm disktree-bin
-
-echo "==> Fcitx5 off (not needed: plain US layout only)"
-# mask, not disable: Omarchy re-enables the unit on update, and the mask also blocks its D-Bus activation
-systemctl --user mask --now omarchy-fcitx5.service
 
 echo "==> Vencord (github.com/RyanAHayden/vencord, shared with hypr-mac)"
 # it also patches Vencord into Discord, which Discord updates undo: re-run ~/vencord/setup.sh after one
@@ -348,19 +364,6 @@ fi
 
 echo "==> passwordless GPU max-clock toggle (bin/toggle-gpu-high.sh)"
 sudo install -m 440 -o root -g root "$DOTFILES/etc/sudoers.d/gpu-high" /etc/sudoers.d/gpu-high
-
-echo "==> laptop keys: Caps = Ctrl, Fn + hjkl = arrows (keyd; on by default on laptops, toggle with bin/laptop-keys or SUPER+CTRL+ALT+K)"
-sudo pacman -S --needed --noconfirm keyd
-sudo install -Dm644 "$DOTFILES/etc/keyd/default.conf" /etc/keyd/default.conf
-sudo install -m 440 -o root -g root "$DOTFILES/etc/sudoers.d/laptop-keys" /etc/sudoers.d/laptop-keys
-# laptop mode: on by default (first run only, so turning it off with laptop-keys sticks); desktop stays off
-laptop_keys_done="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/laptop-keys-enabled"
-if omarchy-hw-laptop && [ ! -e "$laptop_keys_done" ]; then
-  sudo systemctl enable --now keyd
-  mkdir -p "$(dirname "$laptop_keys_done")" && touch "$laptop_keys_done"
-fi
-# pick up a changed config if it's already on
-systemctl is-active --quiet keyd && sudo keyd reload
 
 echo "==> xpadneo (BT Xbox-mode driver; its GuliKit quirks keep rumble from crashing the pads)"
 # prebuilt, signed module: Secure Boot lockdown refuses the unsigned xpadneo-dkms

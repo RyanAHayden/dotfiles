@@ -39,6 +39,8 @@ Extra packages: `omarchy pkg add wiremix mangohud` (setup.sh installs both)
 - sets up Voxtype dictation, Syncthing and Tailscale (as above)
 - stows the nvim config from [nvim](https://github.com/RyanAHayden/nvim) (cloned to `~/nvim`)
 - applies the menu patch (Remove rows only show when searching inside Remove)
+- turns the dock off (just that setting, even when the PC keeps its own `shell.json`)
+- removes Omarchy's preinstalled web apps (first run only), points git at the `gh` login, installs disktree, turns Fcitx5 off and sets up the laptop keys (as above)
 
 Boot, login, ssh, other services, Discord, games and the other personal repos (Vencord, Obsidian, Steam) are left alone.
 Shared shell setup is `.config/bash/rc`. `~/.bashrc` is each machine's own untracked file that sources it, so installer lines and work-only shell lines land there, not in the repo (setup.sh writes it, folding in an old `~/.bashrc.local`). Work-only Hyprland rules go in `~/.config/hypr/local.lua` (untracked).
