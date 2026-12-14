@@ -6,8 +6,7 @@ local f = io.open(stay_awake)
 if f then
   f:close()
   o.launch_on_start(stay_awake)
-  -- Steam in the tray, no window, so the Deck can Remote Play right after login (a stream opens Gaming Mode:
-  -- ~/steam bin/remote-play-gaming-mode). Tray-only Steam ignores a Guide tap until its window has been opened
+  -- Steam in the tray, no window, so the Deck can Remote Play right after login. Tray-only Steam ignores a Guide tap until its window has been opened
   -- once; a Guide hold (gamepad-stay-awake) opens Gaming Mode regardless.
   o.launch_on_start("uwsm-app -- steam -silent")
 end
