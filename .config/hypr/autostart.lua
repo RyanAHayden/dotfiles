@@ -12,6 +12,8 @@ if f then
 end
 -- Laptop mode: on battery, suspend after 10 min locked (bin/battery-mode)
 if require("hypr.laptop") then o.launch_on_start("~/bin/battery-mode watch") end
+-- Re-wake a monitor left black by a failed DPMS-on (see bin/dpms-guard)
+o.launch_on_start("~/bin/dpms-guard")
 
 
 -- Windows-style Alt+Tab preview overlay (from github.com/ilsmith0421/dotfiles).

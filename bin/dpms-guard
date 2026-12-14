@@ -1,0 +1,29 @@
+#!/bin/bash
+# Re-wake a monitor that Hyprland thinks is on but the kernel has off.
+# With pin-monitors the LG never hotplugs on power-on, so a failed DPMS-on
+# commit sticks: Hyprland reports dpmsStatus 1, /sys/.../dpms says Off, and
+# omarchy-system-wake skips because Hyprland "is already on". This does what
+# Super+Ctrl+Alt+M does, automatically.
+# ponytail: polls every 3s; switch to an event source if Hyprland ever emits one for this.
+
+prev=""
+while sleep 3; do
+  bad=""
+  while read -r name; do
+    for f in /sys/class/drm/card*-"$name"/dpms; do
+      [[ -r $f && $(<"$f") == Off ]] && bad+="$name "
+    done
+  done < <(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.disabled == false and .dpmsStatus) | .name')
+
+  # Need the same mismatch on two polls in a row, so a normal wake in progress isn't hit.
+  if [[ -n $bad && $bad == "$prev" ]]; then
+    logger -t dpms-guard "kernel dpms Off while Hyprland on: $bad- toggling"
+    hyprctl dispatch 'hl.dsp.dpms({action="off"})' >/dev/null
+    sleep 1
+    hyprctl dispatch 'hl.dsp.dpms({action="on"})' >/dev/null
+    prev=""
+    sleep 10
+    continue
+  fi
+  prev=$bad
+done
