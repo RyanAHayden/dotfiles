@@ -74,13 +74,17 @@ For phone use: in Sunshine Admin > Applications, set an app's prep command to
 
 ### iPhone clipboard (Tether + Back Tap)
 
-Tether syncs while its iOS app is open. iOS lets nothing watch the clipboard in the background, so two
-Shortcuts on Back Tap (Settings > Accessibility > Touch > Back Tap) cover the rest, through `~/bin/clip-http`
+Tether syncs while its iOS app is open. iOS lets nothing watch the clipboard in the background, so one Shortcut
+on Back Tap (Settings > Accessibility > Touch > Back Tap) covers the rest, through `~/bin/clip-http`
 (`clip-http.service`, port 5135 on Tailscale only). Token: `~/.config/clip-http/token`.
 
-- **Send** (double tap): Get Clipboard → Get Contents of URL `http://omarchy-desktop:5135`, Method POST,
-  Header `Authorization` = `Bearer <token>`, Request Body File = Clipboard
-- **Fetch** (triple tap): Get Contents of URL `http://omarchy-desktop:5135`, same header → Copy to Clipboard
+One tap syncs whichever side is newer: if the phone's clipboard changed since the last sync it goes to the PC,
+otherwise the PC's clipboard (text or image) comes to the phone. The Shortcut (**Sync Clipboard**):
+
+1. Get Clipboard
+2. Get Contents of URL `http://omarchy-desktop:5135`: Method POST, Header `Authorization` = `Bearer <token>`,
+   Request Body File = Clipboard
+3. If Contents of URL has any value → Copy to Clipboard (Contents of URL)
 
 ### Wake from sleep over Tailscale (`wake-pc`)
 
