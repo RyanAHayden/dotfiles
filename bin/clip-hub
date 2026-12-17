@@ -108,4 +108,5 @@ class H(BaseHTTPRequestHandler):
         self.reply(200, snap["data"], snap["type"] if snap["h"] else None)
 
 
-ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT", 5135))), H).serve_forever()
+# HOST: the Tailscale address on the NAS, so the LAN never reaches it (whois would refuse it anyway)
+ThreadingHTTPServer((os.environ.get("HOST", "0.0.0.0"), int(os.environ.get("PORT", 5135))), H).serve_forever()
