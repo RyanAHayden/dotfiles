@@ -255,6 +255,11 @@ voxtype setup systemd
 systemctl --user enable --now voxtype.service
 omarchy-dictation-use voxtype
 
+echo "==> AirPods: Pods (battery, listening modes, 64 kHz mic without the headset profile; bar widget superwhisper.pods)"
+sudo pacman -S --needed --noconfirm pods
+systemctl --user daemon-reload
+systemctl --user enable --now pods-default-guard.service # Pods claims the default mic on connect; keep the Scarlett (~/bin/mic-toggle)
+
 echo "==> Syncthing (Arch's user unit: starts at login, no browser page)"
 # an old dotfiles override (removed) bound it to a mount that never exists, so it never ran; drop its stow link
 [ -L ~/.config/systemd/user/syncthing.service ] && [ ! -e ~/.config/systemd/user/syncthing.service ] && rm ~/.config/systemd/user/syncthing.service

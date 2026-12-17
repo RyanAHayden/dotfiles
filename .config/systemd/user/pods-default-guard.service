@@ -1,0 +1,10 @@
+[Unit]
+Description=Keep the Scarlett as default mic when Pods connects the AirPods (~/bin/mic-toggle)
+After=pipewire-pulse.service
+
+[Service]
+ExecStart=%h/bin/mic-toggle watch
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target
