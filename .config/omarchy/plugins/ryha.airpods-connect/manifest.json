@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "ryha.airpods-connect",
+  "name": "AirPods connect",
+  "version": "1.0.0",
+  "author": "ryha",
+  "description": "Crossed-out AirPods in the bar while they're disconnected; click to connect. Sits beside superwhisper.pods, which shows once they're connected.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": { "displayName": "AirPods connect", "description": "Click to connect the AirPods", "category": "Audio", "allowMultiple": false, "defaultSection": "right" }
+}
