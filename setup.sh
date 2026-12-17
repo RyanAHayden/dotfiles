@@ -39,6 +39,9 @@ fi
 # Sunshine: stream this PC to Moonlight (LAN + Tailscale). Default yes at home, no on a work PC.
 [ -z "${SUNSHINE:-}" ] && [ -t 0 ] && read -rp "Set up Sunshine (stream this PC to Moonlight)? [$($work && echo y/N || echo Y/n)] " SUNSHINE || true
 case "${SUNSHINE:-$($work && echo n || echo y)}" in [Yy]*) SUNSHINE=y ;; *) SUNSHINE=n ;; esac
+# iPhone + AirPods: Pods, Tether, the clipboard Shortcut's endpoint, phone audio following the AirPods.
+[ -z "${APPLE:-}" ] && [ -t 0 ] && read -rp "Set up iPhone + AirPods (Pods, Tether, clipboard Shortcut)? [$($work && echo y/N || echo Y/n)] " APPLE || true
+case "${APPLE:-$($work && echo n || echo y)}" in [Yy]*) APPLE=y ;; *) APPLE=n ;; esac
 # Sunshine Admin login: user is your login name; the password is asked here, only if Sunshine has no login yet
 sunshine_pw=
 if [ "$SUNSHINE" = y ] && [ -t 0 ] && ! jq -e .username ~/.config/sunshine/sunshine_state.json >/dev/null 2>&1; then
@@ -255,11 +258,6 @@ voxtype setup systemd
 systemctl --user enable --now voxtype.service
 omarchy-dictation-use voxtype
 
-echo "==> AirPods: Pods (battery, listening modes, 64 kHz mic without the headset profile; bar widget superwhisper.pods)"
-sudo pacman -S --needed --noconfirm pods
-systemctl --user daemon-reload
-systemctl --user enable --now pods-default-guard.service # Pods claims the default mic on connect; keep the Scarlett (~/bin/mic-toggle)
-
 echo "==> Syncthing (Arch's user unit: starts at login, no browser page)"
 # an old dotfiles override (removed) bound it to a mount that never exists, so it never ran; drop its stow link
 [ -L ~/.config/systemd/user/syncthing.service ] && [ ! -e ~/.config/systemd/user/syncthing.service ] && rm ~/.config/systemd/user/syncthing.service
@@ -278,6 +276,30 @@ sudo systemctl enable --now tailscaled.service
 if ! tailscale status >/dev/null 2>&1; then
   # Omarchy's installer re-checks the package/service, then logs in, makes you operator, sets up Taildrop + web app
   later+=("Tailscale: omarchy install service tailscale (opens a login link)")
+fi
+
+if [ "$APPLE" = y ]; then
+  echo "==> iPhone + AirPods (README: iPhone and AirPods)"
+  # Pods: battery, listening modes, 64 kHz mic without the headset profile (bar widget superwhisper.pods)
+  sudo pacman -S --needed --noconfirm pods
+  omarchy-pkg-aur-add tether-bin # iPhone clipboard + files, over Tailscale only
+  systemctl --user daemon-reload
+  systemctl --user enable --now pods-default-guard.service # Pods claims the default mic on connect; keep the Scarlett (~/bin/mic-toggle)
+  systemctl --user enable --now tetherd.service
+  tether --trust-network if:tailscale0 >/dev/null
+  # iOS Shortcuts can't reach Tether, so a Back Tap shortcut uses ~/bin/clip-http (your iOS devices only)
+  systemctl --user enable --now clip-http.service
+  systemctl --user enable --now phone-audio-follow.service # iPhone audio plays here only while the AirPods are here
+  if command -v ufw >/dev/null; then
+    sudo ufw allow in on tailscale0 to any port 5134 proto tcp comment tether >/dev/null
+    sudo ufw allow in on tailscale0 to any port 5135 proto tcp comment clip-http >/dev/null
+  fi
+  if $work; then # a work PC keeps its own shell.json, so put the AirPods widgets on its bar
+    omarchy bar put superwhisper.pods >/dev/null
+    omarchy bar put ryha.airpods-connect >/dev/null
+  fi
+  tether --list-devices 2>&1 | grep -q '"[0-9a-f]\{64\}"' ||
+    later+=("iPhone: pair in the Tether app (Connect Manually > $(hostname):5134); clipboard Shortcut: README > iPhone and AirPods")
 fi
 
 echo "==> nvim config (github.com/RyanAHayden/nvim, shared with hypr-mac)"
@@ -364,18 +386,6 @@ fi
 # Frame-cap Vulkan layer (bin/fps-cap.sh); built here, the .so is gitignored
 sudo pacman -S --needed --noconfirm vulkan-headers mangohud
 cc -O2 -shared -fPIC -fvisibility=hidden -o "$DOTFILES/.local/share/fps-cap/libfpscap.so" "$DOTFILES/.local/share/fps-cap/fpscap.c"
-
-echo "==> Tether (iPhone clipboard + files over Tailscale only; pair: iOS app > Connect Manually > omarchy-desktop:5134)"
-# ponytail: Bluetooth half (messages/notifications) skipped: needs bluetoothd --experimental + hands-free adapter class
-omarchy-pkg-aur-add tether-bin
-systemctl --user enable --now tetherd.service
-tether --trust-network if:tailscale0 >/dev/null
-command -v ufw >/dev/null && sudo ufw allow in on tailscale0 to any port 5134 proto tcp comment tether >/dev/null
-# iOS Shortcuts can't reach Tether, so a Back Tap shortcut uses ~/bin/clip-http (your iOS devices only, Tailscale only)
-systemctl --user daemon-reload
-systemctl --user enable --now clip-http.service
-systemctl --user enable --now phone-audio-follow.service # iPhone audio plays here only while the AirPods are here
-command -v ufw >/dev/null && sudo ufw allow in on tailscale0 to any port 5135 proto tcp comment clip-http >/dev/null
 
 echo "==> Discord (SUPER+SHIFT+C, .config/hypr/bindings.lua; no ARM Linux client, so a web app there)"
 # the bindings and scratchpad rules match either window

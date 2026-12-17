@@ -13,11 +13,10 @@ Use at your own risk.
 - stows the LazyVim config from [nvim](https://github.com/RyanAHayden/nvim) (cloned to `~/nvim`) into `~/.config/nvim`, shared with hypr-mac
 - sets up Obsidian from [obsidian](https://github.com/RyanAHayden/obsidian) (cloned to `~/obsidian`) in the Syncthing-synced vault `~/sync/obsidian/notes`: vim mode, the Vimakase and Git plugins, Ctrl+H / Ctrl+L between the file explorer and the note, shared with hypr-mac
 - sets up Voxtype dictation (SUPER+ALT+SPACE) with its settings from `.config/voxtype`: the on-device Parakeet model instead of Whisper `base.en`, and a 10-minute limit instead of 60 seconds. Meeting mode is on: SUPER+SHIFT+ALT+SPACE starts and stops an on-device recording of the room (mic plus what the PC plays, e.g. a Discord call; audio kept, no time limit) into `~/.local/share/voxtype/meetings`. The model loads only while recording, so idle Voxtype uses almost nothing
-- installs Pods for AirPods: battery, listening modes and a 64 kHz mic in the bar (`superwhisper.pods`, between Bluetooth and network) that keeps playback full quality. The Scarlett's Input 1 (XLR) stays the default mic: `pods-default-guard.service` undoes Pods' claim on connect, and SUPER+ALT+M (`~/bin/mic-toggle`) switches between the two. While they're disconnected, `ryha.airpods-connect` shows crossed-out earbuds in Pods' spot; click it to connect them
 - installs [disktree](https://github.com/tobi/disktree) (disk space treemap) with its settings from `.config/disktree`
 - installs Syncthing and starts it at login (Arch's user unit, no browser page; GUI at http://127.0.0.1:8384)
 - installs Tailscale and starts `tailscaled`; logging in (and `gh auth login`) is left for you and listed at the end, so setup never stops to ask
-- installs Tether (`tether-bin`) for iPhone clipboard sync and file transfer, over Tailscale only (home PC): starts `tetherd`, shows it only on `tailscale0`, opens 5134/tcp there. Pair once from the iOS app (Tether - Linux Companion) > Connect Manually > `omarchy-desktop`, port 5134; `tether pending` / `tether accept <fingerprint>` approves it here
+- asks whether to set up iPhone + AirPods (default yes, no on a work PC; or `APPLE=y`/`APPLE=n`): Pods, Tether, the clipboard Shortcut's endpoint and phone audio following the AirPods. See [iPhone and AirPods](#iphone-and-airpods)
 - sets dolphin as the file manager (archives open as folders, scripts run without a prompt)
 - installs sudoers rules for `reboot-to-windows` and `toggle-gpu-high.sh`
 - installs xpadneo (signed linux-omarchy-xpadneo) so GuliKit pads get Start/Back and rumble
@@ -34,6 +33,7 @@ Extra packages: `omarchy pkg add wiremix mangohud` (setup.sh installs both)
 - clears links to files the repo no longer has
 - installs the apps the keybindings launch (KeePassXC, wiremix, dolphin)
 - sets up Sunshine if you say yes (default no)
+- sets up iPhone + AirPods if you say yes (default no), and puts the two AirPods widgets on its bar
 - sets up Zen from [zen](https://github.com/RyanAHayden/zen) (cloned to `~/zen`)
 - removes the window titlebars (`omarchy-hyprland-titlebars`)
 - installs the ryha-omarchy theme
@@ -72,33 +72,49 @@ Pairing from away (phone over Tailscale): start pairing in Moonlight, SSH to the
 For phone use: in Sunshine Admin > Applications, set an app's prep command to
 `~/bin/zoom 2` (undo: `~/bin/zoom reset`). Super+scroll zooms at the desk.
 
-### iPhone clipboard (Tether + Back Tap)
+### iPhone and AirPods
 
-Tether syncs while its iOS app is open. iOS lets nothing watch the clipboard in the background, so one Shortcut
-on Back Tap (Settings > Accessibility > Touch > Back Tap) covers the rest, through `~/bin/clip-http`
-(`clip-http.service`, port 5135 on Tailscale only). Only your own iOS devices get in: it asks Tailscale who called.
+`setup.sh` asks once (`APPLE=y`/`n`); a yes sets up everything below on that PC.
 
-One tap syncs whichever side is newer: if the phone's clipboard changed since the last sync it goes to the PC,
-otherwise the PC's clipboard (text or image) comes to the phone.
+**AirPods (Pods).** Battery, listening modes and a 64 kHz mic in the bar (`superwhisper.pods`) that keeps playback
+full quality. The Scarlett's Input 1 (XLR) stays the default mic: `pods-default-guard.service` undoes Pods' claim on
+connect, and SUPER+ALT+M (`~/bin/mic-toggle`) switches between the two. While they're disconnected,
+`ryha.airpods-connect` shows crossed-out earbuds in Pods' spot; click it to connect them (Pods' "hide when
+disconnected" must stay on, its default).
 
-**Install:** open [sync-clipboard.shortcut](https://github.com/RyanAHayden/dotfiles/raw/main/shortcuts/sync-clipboard.shortcut)
+**Tether** (iPhone clipboard + files, over Tailscale only: `tetherd` shows on `tailscale0` only, 5134/tcp open
+there). Pair once per PC: iOS app (Tether - Linux Companion) > Connect Manually > this PC's Tailscale name, port
+5134; `tether pending` / `tether accept <fingerprint>` approves it here. It syncs while the iOS app is open.
+
+**Clipboard Shortcut (Back Tap).** iOS lets nothing watch the clipboard in the background, so one Shortcut on Back
+Tap (Settings > Accessibility > Touch > Back Tap) covers the rest, through `~/bin/clip-http` (`clip-http.service`,
+5135/tcp on Tailscale only). Only your own iOS devices get in: it asks Tailscale who called. One tap syncs
+whichever side is newer: if the phone's clipboard changed since its last sync it goes to the PC, otherwise the PC's
+clipboard (text or image) comes to the phone. Text copied on the iPhone arrives as RTF/RTFD; clip-http turns it into
+plain text.
+
+Install: open [sync-clipboard.shortcut](https://github.com/RyanAHayden/dotfiles/raw/main/shortcuts/sync-clipboard.shortcut)
 on the iPhone and give it the PC's Tailscale name. Changing it: edit `shortcuts/sync-clipboard.unsigned.shortcut`
 (made by hand from a plist), then on a Mac `shortcuts sign -m anyone -i sync-clipboard.unsigned.shortcut -o sync-clipboard.shortcut`.
 
-Not set up: Tether's Bluetooth half. `setup.sh` does Wi-Fi/Tailscale only (clipboard, files).
+**Phone audio follows the AirPods.** Once the iPhone is paired over Bluetooth, Linux offers itself as a speaker for
+it. `phone-audio-follow.service` (`~/bin/phone-audio-follow`) lets the iPhone's audio play through this PC only while
+Bluetooth headphones are connected here (`tether --bt-phone-audio here|phone`), so phone music reaches the AirPods
+through the PC; otherwise it stays on the iPhone. Picking the AirPods on the iPhone drops this PC from its audio list;
+tap the PC in the iPhone's Bluetooth settings to bring it back.
 
-- **Messages, notifications, calls:** `tether --bt-setup` prints the one-time system steps (bluetoothd
-  `--experimental`, adapter class A/V Hands-Free via `tether-btclass@hci0`; both restart Bluetooth, so the AirPods
-  and pads drop once). Then `tether bt pair <iPhone address>` and, on the iPhone, Bluetooth > (i) for this PC:
-  Show Message Notifications + Sync Contacts. Phone must be in Bluetooth range; no Tailscale for this part
-- **iPhone audio follows the AirPods:** once the iPhone is paired over Bluetooth, Linux offers itself as a speaker
-  for it. `phone-audio-follow.service` (`~/bin/phone-audio-follow`) lets the iPhone's audio play through this PC
-  only while Bluetooth headphones are connected here, via `tether --bt-phone-audio here|phone`, so phone music
-  reaches the AirPods through the PC; otherwise it stays on the iPhone
-- **AirPods across PC and iPhone (beta):** `tether --bt-airpods-enable on`, then `tether --bt-airpods-handoff on` to
-  hand them to the iPhone for a call and take them back after. Not the full macOS auto-switch: pick them on the
-  iPhone (Control Center) to move them there. Left off because Pods (bar widget, mic) already talks to the AirPods
-  the same way, and the two may fight over them
+**More than one PC.** Each PC that says yes gets its own Tether, clip-http and widgets, and each pairs with the iPhone
+on its own. The iPhone stays connected to all of them in Tether and picks the PC when sending. The clipboard Shortcut
+syncs with the one PC named at import: install it again under another name (and Back Tap gesture) for a second PC.
+PCs don't sync clipboards with each other. The AirPods are on one machine at a time: click the crossed-out earbuds on
+the PC you're at. Only one PC can hold the iPhone's Messages link at a time.
+
+**Not automated: Tether's Bluetooth half** (messages, notifications, calls). `tether --bt-setup` prints the one-time
+system steps (bluetoothd `--experimental`, adapter class A/V Hands-Free via `tether-btclass@hci0`; both restart
+Bluetooth, so the AirPods and pads drop once). Then `tether bt pair <iPhone address>` and, on the iPhone,
+Bluetooth > (i) for this PC: Show Message Notifications + Sync Contacts. The phone must be in Bluetooth range.
+AirPods handoff for calls (beta): `tether --bt-airpods-enable on` then `--bt-airpods-handoff on`; left off because
+Pods already talks to the AirPods the same way and the two may fight.
 
 ### Wake from sleep over Tailscale (`wake-pc`)
 
