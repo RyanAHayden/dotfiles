@@ -2,15 +2,29 @@
 # One-tap clipboard sync for an iOS Shortcut over Tailscale (ufw opens 5135 on tailscale0 only).
 # POST the phone's clipboard (text or image). If it changed since the last sync, it becomes the PC's clipboard
 # (204, phone keeps its own). Otherwise the reply is the PC's clipboard (200, text or png) for the phone to copy.
-# Header: Authorization: Bearer <token>, from ~/.config/clip-http/token (setup.sh makes it). README: "iPhone clipboard".
+# Only your own iOS devices may call it: Tailscale says who each caller is (no token, so the Shortcut can be public).
+# The Shortcut: shortcuts/sync-clipboard.shortcut, README "iPhone clipboard".
 # ponytail: "newer" = phone changed since last sync, else PC wins; last sync is kept in memory, so after a restart
 # the first tap sends the phone's clipboard
-import hashlib, hmac, os, subprocess
+import hashlib, json, subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-TOKEN = open(os.path.expanduser("~/.config/clip-http/token")).read().strip()
 MAX = 50 << 20  # 50 MB, enough for a photo
 last = None  # hash of what the phone held after the last sync
+
+
+def tailscale(*args):
+    return json.loads(subprocess.run(["tailscale", args[0], "--json", *args[1:]], capture_output=True, text=True).stdout or "{}")
+
+
+def allowed(ip):
+    me = tailscale("status")
+    who = tailscale("whois", ip)
+    try:
+        return (who["UserProfile"]["ID"] == me["Self"]["UserID"]  # your login, not someone sharing in
+                and who["Node"]["Hostinfo"]["OS"] == "iOS")  # not your other machines (claude-desktop, ...)
+    except KeyError:
+        return False
 
 
 def h(b):
@@ -27,8 +41,8 @@ def pc_clipboard():
 class H(BaseHTTPRequestHandler):
     def do_POST(self):
         global last
-        if not hmac.compare_digest(self.headers.get("Authorization", "").encode(), f"Bearer {TOKEN}".encode()):
-            return self.send_error(401)
+        if not allowed(self.client_address[0]):
+            return self.send_error(403)
         n = int(self.headers.get("Content-Length") or 0)
         if n > MAX:
             return self.send_error(413)

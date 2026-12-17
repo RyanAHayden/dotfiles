@@ -371,8 +371,7 @@ omarchy-pkg-aur-add tether-bin
 systemctl --user enable --now tetherd.service
 tether --trust-network if:tailscale0 >/dev/null
 command -v ufw >/dev/null && sudo ufw allow in on tailscale0 to any port 5134 proto tcp comment tether >/dev/null
-# iOS Shortcuts can't reach Tether, so Back Tap shortcuts use ~/bin/clip-http (token-gated, Tailscale only)
-[ -s ~/.config/clip-http/token ] || (umask 077 && mkdir -p ~/.config/clip-http && openssl rand -hex 16 >~/.config/clip-http/token)
+# iOS Shortcuts can't reach Tether, so a Back Tap shortcut uses ~/bin/clip-http (your iOS devices only, Tailscale only)
 systemctl --user daemon-reload
 systemctl --user enable --now clip-http.service
 command -v ufw >/dev/null && sudo ufw allow in on tailscale0 to any port 5135 proto tcp comment clip-http >/dev/null
