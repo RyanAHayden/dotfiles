@@ -66,7 +66,8 @@ sure the login screen still asks for a password instead of signing you in by its
 `setup.sh` sets it up when you answer yes (unit: `app-dev.lizardbyte.app.Sunshine.service`).
 
 It asks for the Sunshine Admin password up front (user is your login name) when Sunshine has no login yet.
-Then pair Moonlight with the PIN it shows. Over Tailscale add the host as `omarchy-desktop`.
+Its Desktop app streams a headless output sized to the Moonlight client (`bin/stream-display`, added to the app's prep
+command by setup), with this PC's monitors off until the stream ends. Then pair Moonlight with the PIN it shows. Over Tailscale add the host as `omarchy-desktop`.
 Pairing from away (phone over Tailscale): start pairing in Moonlight, SSH to the PC and run
 `sunshine-pair <PIN> [name]` (asks for the admin password). Each device pairs once, then connects unattended.
 For phone use: in Sunshine Admin > Applications, set an app's prep command to

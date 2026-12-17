@@ -181,6 +181,15 @@ if [ "$SUNSHINE" = y ]; then
   mkdir -p ~/.config/sunshine
   grep -qs '^capture *=' ~/.config/sunshine/sunshine.conf || echo "capture = wlr" >>~/.config/sunshine/sunshine.conf
   systemctl --user enable --now app-dev.lizardbyte.app.Sunshine.service
+  # Desktop streams a headless output sized to the client (bin/stream-display) instead of this PC's own screen.
+  # apps.json is Sunshine's (written on its first start), so only that app's prep command is added
+  apps=~/.config/sunshine/apps.json
+  for _ in {1..10}; do [ -f "$apps" ] && break; sleep 1; done
+  if [ -f "$apps" ] && ! jq -e '.apps[] | select(.name == "Desktop") | ."prep-cmd"[]? | select(.do | test("stream-display"))' "$apps" >/dev/null; then
+    jq --indent 2 --arg b "$HOME/bin/stream-display" '(.apps[] | select(.name == "Desktop"))."prep-cmd" += [{do: "\($b) start", undo: "\($b) stop"}]' \
+      "$apps" >"$apps.new" && mv "$apps.new" "$apps"
+    systemctl --user restart app-dev.lizardbyte.app.Sunshine.service
+  fi
   if command -v ufw >/dev/null; then
     for p in tcp:47984 tcp:47989 tcp:48010 udp:5353 udp:47998 udp:47999 udp:48000 udp:48002 udp:48010; do
       for cidr in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
