@@ -2,6 +2,6 @@
 Type=Application
 Name=Install AppImage
 Comment=Add an AppImage to the app launcher
-Exec=xdg-terminal-exec --app-id=TUI.float -e bash -c '~/bin/omarchy-appimage-install; read -n1 -s -p "Press any key to close"'
-Icon=system-software-install
+Exec=xdg-terminal-exec --app-id=TUI.float -e bash -c "~/bin/omarchy-appimage-install; read -n1 -s -p 'Press any key to close'"
+Icon=folder-download
 Terminal=false

@@ -4,7 +4,16 @@
 # Usage: omarchy-appimage-install [file.AppImage] [name]
 set -e
 
-SRC="${1:-$(gum file --file "$HOME/Downloads")}"
+SRC="${1:-}"
+if [[ -z $SRC ]]; then
+  [[ -d $HOME/Downloads ]] || { echo "Downloads directory not found: $HOME/Downloads" >&2; exit 1; }
+  mapfile -d '' -t files < <(
+    find "$HOME/Downloads" -type f -iname '*.appimage' -printf '%T@ %p\0' |
+      sort -z -nr | cut -z -d ' ' -f 2-
+  )
+  ((${#files[@]})) || { echo "No AppImage files found in $HOME/Downloads" >&2; exit 1; }
+  SRC=$(gum choose --header "Select an AppImage (newest first)" "${files[@]}") || exit 0
+fi
 [[ -f $SRC ]] || { echo "No AppImage given/found: $SRC" >&2; exit 1; }
 
 mkdir -p "$HOME/Applications"

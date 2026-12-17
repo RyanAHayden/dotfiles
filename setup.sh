@@ -14,7 +14,7 @@ DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Work PC: ./setup.sh --work (remembered, so later runs are plain ./setup.sh; ./setup.sh --home undoes it).
 # It only links the dotfiles and installs the apps the keybindings launch. Nothing from this PC is pulled into
-# the repo, and boot, login, ssh, services and other system files are left alone.
+# the repo, and boot, login, services and other system files are left alone.
 work_flag="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/work"
 case "${1:-}" in
   --work) mkdir -p "$(dirname "$work_flag")" && touch "$work_flag" ;;
@@ -26,6 +26,29 @@ work=false
 [ -e "$work_flag" ] && work=true
 
 echo "==> dotfiles setup$($work && echo " (work PC)")"
+
+if $work; then
+  echo "==> shared SSH hosts"
+  mkdir -p -m 700 "$HOME/.ssh"
+  ssh_config="$HOME/.ssh/config"
+  [ -e "$ssh_config" ] || (umask 077; touch "$ssh_config")
+  if awk '
+    BEGIN { global = 1 }
+    tolower($1) == "host" { global = ($2 == "*" && (NF == 2 || $3 ~ /^#/)) }
+    tolower($1) == "match" { global = 0 }
+    global && tolower($1) == "include" {
+      for (i = 2; i <= NF && $i !~ /^#/; i++)
+        if ($i == "~/sync/ssh/ssh_hosts") found = 1
+    }
+    END { exit !found }
+  ' "$ssh_config"; then
+    :
+  else
+    result=$?
+    [ "$result" -eq 1 ] || exit "$result"
+    printf '\nHost *\n  Include ~/sync/ssh/ssh_hosts\n' >>"$ssh_config"
+  fi
+fi
 
 # Questions first, so everything after runs unattended. Answer ahead with an env var (STEAM=n ./setup.sh);
 # without a terminal the default is used.
