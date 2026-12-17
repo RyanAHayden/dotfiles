@@ -85,6 +85,17 @@ otherwise the PC's clipboard (text or image) comes to the phone.
 on the iPhone and give it the PC's Tailscale name. Changing it: edit `shortcuts/sync-clipboard.unsigned.shortcut`
 (made by hand from a plist), then on a Mac `shortcuts sign -m anyone -i sync-clipboard.unsigned.shortcut -o sync-clipboard.shortcut`.
 
+Not set up: Tether's Bluetooth half. `setup.sh` does Wi-Fi/Tailscale only (clipboard, files).
+
+- **Messages, notifications, calls:** `tether --bt-setup` prints the one-time system steps (bluetoothd
+  `--experimental`, adapter class A/V Hands-Free via `tether-btclass@hci0`; both restart Bluetooth, so the AirPods
+  and pads drop once). Then `tether bt pair <iPhone address>` and, on the iPhone, Bluetooth > (i) for this PC:
+  Show Message Notifications + Sync Contacts. Phone must be in Bluetooth range; no Tailscale for this part
+- **AirPods across PC and iPhone (beta):** `tether --bt-airpods-enable on`, then `tether --bt-airpods-handoff on` to
+  hand them to the iPhone for a call and take them back after. Not the full macOS auto-switch: pick them on the
+  iPhone (Control Center) to move them there. Left off because Pods (bar widget, mic) already talks to the AirPods
+  the same way, and the two may fight over them
+
 ### Wake from sleep over Tailscale (`wake-pc`)
 
 A sleeping PC isn't on Tailscale, so an always-on box on the same LAN (e.g. the NAS) sends the
