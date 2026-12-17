@@ -26,7 +26,12 @@ def localapi(path):
     return json.loads(r.read() or b"{}") if r.status == 200 else {}
 
 
+ALLOW_IPS = set(os.environ.get("ALLOW_IPS", "").split())  # set: these Tailscale IPs only, no LocalAPI needed
+
+
 def allowed(ip):
+    if ALLOW_IPS:  # ponytail: fixed list; a new device means a new list (the NAS app's ALLOW_IPS)
+        return ip in ALLOW_IPS
     try:
         me, who = localapi("status"), localapi("whois?addr=" + urllib.parse.quote(f"{ip}:1"))
         if who["UserProfile"]["ID"] != me["Self"]["UserID"]:  # someone sharing into the tailnet
