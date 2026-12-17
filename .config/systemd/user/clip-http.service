@@ -1,0 +1,9 @@
+[Unit]
+Description=Clipboard endpoint for iPhone Shortcuts over Tailscale (~/bin/clip-http)
+
+[Service]
+ExecStart=%h/bin/clip-http
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

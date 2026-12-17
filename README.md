@@ -72,6 +72,16 @@ Pairing from away (phone over Tailscale): start pairing in Moonlight, SSH to the
 For phone use: in Sunshine Admin > Applications, set an app's prep command to
 `~/bin/zoom 2` (undo: `~/bin/zoom reset`). Super+scroll zooms at the desk.
 
+### iPhone clipboard (Tether + Back Tap)
+
+Tether syncs while its iOS app is open. iOS lets nothing watch the clipboard in the background, so two
+Shortcuts on Back Tap (Settings > Accessibility > Touch > Back Tap) cover the rest, through `~/bin/clip-http`
+(`clip-http.service`, port 5135 on Tailscale only). Token: `~/.config/clip-http/token`.
+
+- **Send** (double tap): Get Clipboard → Get Contents of URL `http://omarchy-desktop:5135`, Method POST,
+  Header `Authorization` = `Bearer <token>`, Request Body File = Clipboard
+- **Fetch** (triple tap): Get Contents of URL `http://omarchy-desktop:5135`, same header → Copy to Clipboard
+
 ### Wake from sleep over Tailscale (`wake-pc`)
 
 A sleeping PC isn't on Tailscale, so an always-on box on the same LAN (e.g. the NAS) sends the
