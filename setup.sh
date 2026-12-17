@@ -42,6 +42,14 @@ case "${SUNSHINE:-$($work && echo n || echo y)}" in [Yy]*) SUNSHINE=y ;; *) SUNS
 # iPhone + AirPods: Pods, Tether, the clipboard Shortcut's endpoint, phone audio following the AirPods.
 [ -z "${APPLE:-}" ] && [ -t 0 ] && read -rp "Set up iPhone + AirPods (Pods, Tether, clipboard Shortcut)? [$($work && echo y/N || echo Y/n)] " APPLE || true
 case "${APPLE:-$($work && echo n || echo y)}" in [Yy]*) APPLE=y ;; *) APPLE=n ;; esac
+# What the iPhone's clipboard syncs with: this PC, or a master that several PCs share (an always-on machine running
+# bin/clip-hub, like a NAS). Remembered in ~/.config/clip-http.env; ahead: CLIP_HUB=<Tailscale name> or CLIP_HUB=this
+if [ "$APPLE" = y ]; then
+  hub_saved=$(sed -n 's/^CLIP_HUB=//p' ~/.config/clip-http.env 2>/dev/null || true)
+  [ -z "${CLIP_HUB:-}" ] && [ -t 0 ] && read -rp "Clipboard sync: \"this\" PC, or the Tailscale name of a master running clip-hub? [${hub_saved:-this}] " CLIP_HUB || true
+  CLIP_HUB=${CLIP_HUB:-$hub_saved}
+  [ "$CLIP_HUB" = this ] && CLIP_HUB=
+fi
 # Sunshine Admin login: user is your login name; the password is asked here, only if Sunshine has no login yet
 sunshine_pw=
 if [ "$SUNSHINE" = y ] && [ -t 0 ] && ! jq -e .username ~/.config/sunshine/sunshine_state.json >/dev/null 2>&1; then
@@ -288,7 +296,9 @@ if [ "$APPLE" = y ]; then
   systemctl --user enable --now tetherd.service
   tether --trust-network if:tailscale0 >/dev/null
   # iOS Shortcuts can't reach Tether, so a Back Tap shortcut uses ~/bin/clip-http (your iOS devices only)
-  systemctl --user enable --now clip-http.service
+  echo "CLIP_HUB=$CLIP_HUB" >~/.config/clip-http.env
+  systemctl --user enable clip-http.service
+  systemctl --user restart clip-http.service # pick up a changed master
   systemctl --user enable --now phone-audio-follow.service # iPhone audio plays here only while the AirPods are here
   if command -v ufw >/dev/null; then
     sudo ufw allow in on tailscale0 to any port 5134 proto tcp comment tether >/dev/null
@@ -299,7 +309,7 @@ if [ "$APPLE" = y ]; then
     omarchy bar put ryha.airpods-connect >/dev/null
   fi
   tether --list-devices 2>&1 | grep -q '"[0-9a-f]\{64\}"' ||
-    later+=("iPhone: pair in the Tether app (Connect Manually > $(hostname):5134); clipboard Shortcut: README > iPhone and AirPods")
+    later+=("iPhone: pair in the Tether app (Connect Manually > $(hostname):5134); clipboard Shortcut: README > iPhone and AirPods, PC name ${CLIP_HUB:-$(hostname)}")
 fi
 
 echo "==> nvim config (github.com/RyanAHayden/nvim, shared with hypr-mac)"

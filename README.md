@@ -94,7 +94,7 @@ clipboard (text or image) comes to the phone. Text copied on the iPhone arrives 
 plain text.
 
 Install: open [sync-clipboard.shortcut](https://github.com/RyanAHayden/dotfiles/raw/main/shortcuts/sync-clipboard.shortcut)
-on the iPhone and give it the PC's Tailscale name. Changing it: edit `shortcuts/sync-clipboard.unsigned.shortcut`
+on the iPhone and give it the PC's Tailscale name (or the master's, see More than one PC). Changing it: edit `shortcuts/sync-clipboard.unsigned.shortcut`
 (made by hand from a plist), then on a Mac `shortcuts sign -m anyone -i sync-clipboard.unsigned.shortcut -o sync-clipboard.shortcut`.
 
 **Phone audio follows the AirPods.** Once the iPhone is paired over Bluetooth, Linux offers itself as a speaker for
@@ -104,11 +104,15 @@ through the PC; otherwise it stays on the iPhone. Picking the AirPods on the iPh
 tap the PC in the iPhone's Bluetooth settings to bring it back.
 
 **More than one PC.** Each PC that says yes gets its own Tether, clip-http and widgets, and each pairs with the iPhone
-on its own (Tether picks the PC when sending). The clipboard is shared through `clip-hub` (`bin/clip-hub`) on the NAS
-(`truenas-scale:5135`, deployed from the TrueNAS repo): every copy on a PC goes to the hub and comes out on the other
-PCs within a second, and the Shortcut imported with `truenas-scale` as its PC gets the newest from any of them.
-KeePassXC copies stay on the PC. While the hub is down, or on a single PC (`CLIP_HUB` unset in
-`clip-http.service`), clip-http and a Shortcut pointed at that PC sync directly, as before. The hub lets in your iOS
+on its own (Tether picks the PC when sending). Setup asks what the clipboard syncs with (or answer ahead with
+`CLIP_HUB=this` / `CLIP_HUB=<name>`; remembered in `~/.config/clip-http.env`):
+- `this` (default): the iPhone syncs with this PC only. Give the Shortcut this PC's Tailscale name.
+- a master: the Tailscale name (`name` or `name:port`, 5135 by default) of an always-on machine running `clip-hub`
+  (`bin/clip-hub`, Python only), e.g. `truenas-scale`, deployed from the TrueNAS repo. Every copy on a PC goes to it
+  and comes out on the other PCs within a second. Give the Shortcut the master's name to get the newest from any PC.
+
+KeePassXC copies stay on the PC. While the master is down, the PCs don't share, but a Shortcut pointed at a PC still
+syncs with that one. The hub lets in your iOS
 devices and machines named `omarchy-*` (`CLIP_HUB_HOSTS`). The AirPods are on one machine at a time: click the
 crossed-out earbuds on the PC you're at. Only one PC can hold the iPhone's Messages link at a time.
 

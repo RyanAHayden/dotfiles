@@ -108,10 +108,18 @@ def set_local(data, from_hub):
     subprocess.run(cmd, input=data)
 
 
-# Hub sync (optional): with CLIP_HUB=host:port (clip-hub on the NAS), every copy here goes to the hub and the hub's
+# Hub sync (optional): with CLIP_HUB=host[:port] (a machine running clip-hub, e.g. the NAS), every copy here goes to the hub and the hub's
 # newest comes here, so all PCs share one clipboard. Without it, or while the hub is down, this PC and the phone
 # still sync directly. ponytail: last-copy-wins; two copies within the same second on two PCs, one is lost
 HUB = os.environ.get("CLIP_HUB", "")
+
+
+def hub_url():
+    """Asks Tailscale for the hub's address: its DNS names don't resolve on a PC where a VPN (Zscaler) resets DNS.
+    Not a Tailscale name: left to DNS."""
+    host, _, port = HUB.partition(":")
+    ip = subprocess.run(["tailscale", "ip", "-4", host], capture_output=True, text=True).stdout.strip()
+    return f"http://{ip or host}:{port or 5135}/"
 
 
 def hub_push():
@@ -127,7 +135,7 @@ def hub_push():
             continue
         synced = h(data)
         try:
-            urllib.request.urlopen(urllib.request.Request(f"http://{HUB}/", data, {"Content-Type": ctype}, method="PUT"),
+            urllib.request.urlopen(urllib.request.Request(hub_url(), data, {"Content-Type": ctype}, method="PUT"),
                                    timeout=10).close()
         except OSError as e:
             print(f"hub push failed: {e}", flush=True)
@@ -137,7 +145,7 @@ def hub_pull():
     since, down = -1, False
     while True:
         try:
-            with urllib.request.urlopen(f"http://{HUB}/?since={since}", timeout=70) as r:
+            with urllib.request.urlopen(f"{hub_url()}?since={since}", timeout=70) as r:
                 if down:
                     print("hub back", flush=True)
                     down = False
