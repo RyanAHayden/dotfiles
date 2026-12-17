@@ -3,7 +3,6 @@
 
 -- See current bindings and descriptions:
 --   omarchy menu keybindings --print
-
 -- Quadrant tile toggle (no borders, no waybar, no transparency)
 hl.unbind("SUPER + ALT + G") -- was: Move active window out of group
 o.bind("SUPER + ALT + G", "Toggle quadrant tile mode", "~/bin/quadrant-tile.sh")
@@ -59,7 +58,11 @@ o.bind("SUPER + SHIFT + B", "Browser", "omarchy-launch-browser")
 hl.unbind("SUPER + SHIFT + ALT + B") -- was: Browser (private)
 o.bind("SUPER + SHIFT + ALT + B", "Browser (private)", "omarchy-launch-browser --private")
 -- native client on x86, web app on ARM (setup.sh installs whichever; omarchy-launch-spotify picks it)
-o.bind("SUPER + SHIFT + M", "Spotify (scratchpad)", "~/bin/scratch-app 'Spotify|chrome-open.spotify.com__-Default' omarchy-launch-spotify")
+o.bind(
+	"SUPER + SHIFT + M",
+	"Spotify (scratchpad)",
+	"~/bin/scratch-app 'Spotify|chrome-open.spotify.com__-Default' omarchy-launch-spotify"
+)
 
 hl.unbind("SUPER + SHIFT + C") -- was: Calendar
 o.bind(
@@ -87,10 +90,10 @@ o.bind("SUPER + CTRL + W", "Wi-Fi", { panel = "omarchy.network" })
 -- Restore the pre-Quattro audio TUI instead of the built-in shell panel (Bluetooth keeps Omarchy's panel)
 hl.unbind("SUPER + CTRL + A") -- was: Audio panel (omarchy.audio)
 o.bind("SUPER + CTRL + A", "Audio (wiremix)", "uwsm-app -- xdg-terminal-exec --app-id=wiremix -- wiremix") -- also on SUPER+SHIFT+S
+o.bind("SUPER + ALT + M", "Mic: Scarlett / AirPods (Pods)", "~/bin/mic-toggle") -- ~/bin/mic-toggle
 
 -- Laptop keys (keyd): Caps -> Ctrl, Fn + hjkl -> arrows. setup.sh turns it on once on laptops, off on the desktop; ~/bin/laptop-keys
 o.bind("SUPER + CTRL + ALT + K", "Toggle laptop keys: Caps as Ctrl and Fn+hjkl as arrows", "~/bin/laptop-keys toggle")
-o.bind("SUPER + ALT + M", "Mic: Scarlett / AirPods (Pods)", "~/bin/mic-toggle") -- ~/bin/mic-toggle
 
 -- MacBook F4/F5 = keyboard backlight down/up (laptop mode). Asahi's hid_apple sends them as Spotlight (XF86Search)
 -- and dictation (XF86AudioMicMute, Omarchy's mic mute); Fn+F4/F5 still give plain F4/F5.
@@ -213,7 +216,11 @@ o.bind("SUPER + ALT + mouse_down", "Brightness down 5%", "~/bin/omarchy-brightne
 if not require("hypr.laptop") then
 	o.bind("SUPER + CTRL + ALT + O", "Toggle monitor pin (dual-mode switch)", "~/bin/pin-monitors-toggle")
 	-- Pinned DP-1 misses the monitor's power-on, so it stays dark: off/on forces a modeset.
-	o.bind("SUPER + CTRL + ALT + M", "Wake display (after monitor power-cycle)", "hyprctl dispatch 'hl.dsp.dpms({action=\"off\"})'; sleep 1; hyprctl dispatch 'hl.dsp.dpms({action=\"on\"})'")
+	o.bind(
+		"SUPER + CTRL + ALT + M",
+		"Wake display (after monitor power-cycle)",
+		"hyprctl dispatch 'hl.dsp.dpms({action=\"off\"})'; sleep 1; hyprctl dispatch 'hl.dsp.dpms({action=\"on\"})'"
+	)
 end
 
 -- Toggle labels (title · program · pid) over every visible window (local.window-labels shell plugin)
@@ -266,12 +273,6 @@ hl.define_submap("recent-switcher", function()
 	end
 end)
 
--- Dictation keys from before Alt + Space and Right Alt became the defaults.
--- Remove these lines to give the keys back to applications.
-if o.dictation_installed and o.dictation_installed() then
-  o.bind_hold("F9", "Start dictation (push-to-talk)", "omarchy-dictation start", "Stop dictation (push-to-talk)", "omarchy-dictation stop")
-end
-
 -- Saved pastes: the clipboard panel (ryha.clipboard) in saved mode. Ctrl+S in Super+Ctrl+V saves an entry.
 o.rebind("SUPER + CTRL + X", "Saved pastes", "omarchy-shell shell toggle omarchy.clipboard '{\"saved\":true}'")
 
@@ -318,17 +319,24 @@ do
 		end, { timeout = 50, type = "oneshot" })
 	end
 	local released = false
-	o.bind_hold("SUPER + Super_R", "Moonlight: local shortcuts while held", function()
-		if moonlight_focused() then
-			released = true
-			toggle_capture()
-		end
-	end, "Moonlight: back to the stream", function()
-		if released then
-			released = false
+	o.bind_hold(
+		"SUPER + Super_R",
+		"Moonlight: local shortcuts while held",
+		function()
 			if moonlight_focused() then
+				released = true
 				toggle_capture()
 			end
-		end
-	end, { ignore_mods = true, dont_inhibit = true })
+		end,
+		"Moonlight: back to the stream",
+		function()
+			if released then
+				released = false
+				if moonlight_focused() then
+					toggle_capture()
+				end
+			end
+		end,
+		{ ignore_mods = true, dont_inhibit = true }
+	)
 end
