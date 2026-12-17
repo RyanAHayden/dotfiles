@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Mic source: Scarlett Solo only (default) <-> Bluetooth headset mic (AirPods etc).
+# Scarlett mode turns off WirePlumber's headset autoswitch, so no app can grab a BT mic
+# and drop the headphones to call-quality audio. BT mode turns it on and makes the BT mic
+# the default; the headset only switches to the headset profile while something records.
+# Usage: mic-toggle [scarlett|bt]   (no arg = flip)
+key=bluetooth.autoswitch-to-headset-profile
+mode=$1
+[[ -z $mode ]] && { wpctl settings "$key" | grep -q 'Value: true' && mode=scarlett || mode=bt; }
+
+src_id() { pw-dump | jq -r --arg re "$1" 'first(.[] | select(.info.props["media.class"] == "Audio/Source" and (.info.props["node.name"] | test($re))) | .id) // empty'; }
+
+if [[ $mode == bt ]]; then
+	wpctl settings --save "$key" true
+	for _ in {1..20}; do id=$(src_id '^bluez_input') && [[ -n $id ]] && break; sleep 0.25; done
+	if [[ -z $id ]]; then
+		wpctl settings --save "$key" false
+		notify-send -u critical "Mic" "No Bluetooth headset connected, staying on Scarlett"; exit 1
+	fi
+	wpctl set-default "$id"
+	notify-send "Mic: Bluetooth headset" "Headphones switch to call quality while recording"
+else
+	wpctl settings --save "$key" false
+	# put any BT card that is stuck in the headset profile back on A2DP
+	for card in $(pactl list cards short | awk '/bluez_card/ {print $2}'); do
+		pactl set-card-profile "$card" a2dp-sink 2>/dev/null
+	done
+	wpctl set-default "$(src_id 'Scarlett_Solo.*Mic1')"
+	notify-send "Mic: Scarlett Solo" "Bluetooth mics disabled"
+fi
