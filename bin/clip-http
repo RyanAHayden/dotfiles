@@ -3,10 +3,11 @@
 # POST the phone's clipboard (text or image). If it changed since the last sync, it becomes the PC's clipboard
 # (204, phone keeps its own). Otherwise the reply is the PC's clipboard (200, text or png) for the phone to copy.
 # Only your own iOS devices may call it: Tailscale says who each caller is (no token, so the Shortcut can be public).
-# The Shortcut: shortcuts/sync-clipboard.shortcut, README "iPhone clipboard".
+# The Shortcut: shortcuts/sync-clipboard.shortcut. With CLIP_HUB set it also keeps every PC on one clipboard through
+# clip-hub (see hub_push). README "iPhone and AirPods".
 # ponytail: "newer" = phone changed since last sync, else PC wins; last sync is kept in memory, so after a restart
 # the first tap sends the phone's clipboard
-import hashlib, json, re, subprocess, sys
+import hashlib, json, os, re, subprocess, sys, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MAX = 50 << 20  # 50 MB, enough for a photo
@@ -77,9 +78,79 @@ def h(b):
 
 def pc_clipboard():
     types = subprocess.run(["wl-paste", "-l"], capture_output=True, text=True).stdout.split()
-    if "image/png" in types:
-        return "image/png", subprocess.run(["wl-paste", "-t", "image/png"], capture_output=True).stdout
+    if "x-kde-passwordManagerHint" in types:  # KeePassXC: a secret, never leaves this PC
+        return None, b""
+    if img := next((t for t in types if t.startswith("image/")), None):
+        return img, subprocess.run(["wl-paste", "-t", img], capture_output=True).stdout
     return "text/plain; charset=utf-8", subprocess.run(["wl-paste", "-n", "-t", "text"], capture_output=True).stdout
+
+
+synced = None  # hash of the clipboard this PC last exchanged with the hub (so a received copy isn't sent back)
+
+
+def set_local(data, from_hub):
+    """Put phone/hub bytes on this PC's clipboard, as text when they're text (RTF/RTFD turned into plain text).
+    From the hub: remembered as synced, so it isn't sent back. From the phone: hub_push passes it on."""
+    global synced
+    # RTF, or RTFD: a small archive ("rtfd" ... TXT.rtf ...) with the RTF inside
+    if data.startswith((b"{\\rtf", b"rtfd")) and (i := data.find(b"{\\rtf")) >= 0:
+        data = rtf_text(data[i:].decode("latin-1")).encode()
+    # wl-copy guesses png/jpeg from the bytes, but calls short text octet-stream, so name text ourselves
+    try:
+        data.decode()
+        cmd = ["wl-copy", "-t", "text/plain;charset=utf-8"]
+        if from_hub:
+            synced = h(data[:-1] if data.endswith(b"\n") else data)  # as wl-paste -n will read it back
+    except UnicodeDecodeError:
+        cmd = ["wl-copy"]
+        if from_hub:
+            synced = h(data)
+    subprocess.run(cmd, input=data)
+
+
+# Hub sync (optional): with CLIP_HUB=host:port (clip-hub on the NAS), every copy here goes to the hub and the hub's
+# newest comes here, so all PCs share one clipboard. Without it, or while the hub is down, this PC and the phone
+# still sync directly. ponytail: last-copy-wins; two copies within the same second on two PCs, one is lost
+HUB = os.environ.get("CLIP_HUB", "")
+
+
+def hub_push():
+    global synced
+    watch = subprocess.Popen(["wl-paste", "-w", "echo"], stdout=subprocess.PIPE, text=True)
+    first = True
+    for _ in watch.stdout:
+        if first:  # the clipboard as it was at start: the hub's newest wins over it
+            first = False
+            continue
+        ctype, data = pc_clipboard()
+        if not data or h(data) == synced:
+            continue
+        synced = h(data)
+        try:
+            urllib.request.urlopen(urllib.request.Request(f"http://{HUB}/", data, {"Content-Type": ctype}, method="PUT"),
+                                   timeout=10).close()
+        except OSError as e:
+            print(f"hub push failed: {e}", flush=True)
+
+
+def hub_pull():
+    since, down = -1, False
+    while True:
+        try:
+            with urllib.request.urlopen(f"http://{HUB}/?since={since}", timeout=70) as r:
+                if down:
+                    print("hub back", flush=True)
+                    down = False
+                since = int(r.headers.get("X-Version", since))
+                data = r.read()
+                if r.status == 200 and data and h(data) != synced:
+                    set_local(data, from_hub=True)
+        except (OSError, ValueError) as e:
+            if not down:
+                print(f"hub {HUB} unreachable ({e}); this PC and the phone still sync directly. Retrying every 30 s",
+                      flush=True)
+                down = True
+            time.sleep(30)
 
 
 class H(BaseHTTPRequestHandler):
@@ -94,16 +165,7 @@ class H(BaseHTTPRequestHandler):
         self.log_message("phone has %s, %d bytes", self.headers.get("Content-Type"), n)
         if phone and h(phone) != last.get(ip):
             last[ip] = h(phone)
-            # RTF, or RTFD: a small archive ("rtfd" ... TXT.rtf ...) with the RTF inside
-            if phone.startswith((b"{\\rtf", b"rtfd")) and (i := phone.find(b"{\\rtf")) >= 0:
-                phone = rtf_text(phone[i:].decode("latin-1")).encode()
-            # wl-copy guesses png/jpeg from the bytes, but calls short text octet-stream, so name text ourselves
-            try:
-                phone.decode()
-                cmd = ["wl-copy", "-t", "text/plain;charset=utf-8"]
-            except UnicodeDecodeError:
-                cmd = ["wl-copy"]
-            subprocess.run(cmd, input=phone)
+            set_local(phone, from_hub=False)
             self.send_response(204)
             return self.end_headers()
         ctype, out = pc_clipboard()
@@ -124,4 +186,7 @@ if sys.argv[1:] == ["test"]:  # clip-http test
     assert rtf_text(sample + "\0\0attachment {x}") == got  # RTFD: stop at the document's end
     sys.exit(print("ok"))
 
+if HUB:
+    threading.Thread(target=hub_push, daemon=True).start()
+    threading.Thread(target=hub_pull, daemon=True).start()
 ThreadingHTTPServer(("0.0.0.0", 5135), H).serve_forever()

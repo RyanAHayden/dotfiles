@@ -2,6 +2,8 @@
 Description=Clipboard endpoint for iPhone Shortcuts over Tailscale (~/bin/clip-http)
 
 [Service]
+# every PC shares one clipboard through clip-hub on the NAS; unreachable = this PC and the phone only
+Environment=CLIP_HUB=truenas-scale:5135
 ExecStart=%h/bin/clip-http
 Restart=on-failure
 

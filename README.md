@@ -104,10 +104,13 @@ through the PC; otherwise it stays on the iPhone. Picking the AirPods on the iPh
 tap the PC in the iPhone's Bluetooth settings to bring it back.
 
 **More than one PC.** Each PC that says yes gets its own Tether, clip-http and widgets, and each pairs with the iPhone
-on its own. The iPhone stays connected to all of them in Tether and picks the PC when sending. The clipboard Shortcut
-syncs with the one PC named at import: install it again under another name (and Back Tap gesture) for a second PC.
-PCs don't sync clipboards with each other. The AirPods are on one machine at a time: click the crossed-out earbuds on
-the PC you're at. Only one PC can hold the iPhone's Messages link at a time.
+on its own (Tether picks the PC when sending). The clipboard is shared through `clip-hub` (`bin/clip-hub`) on the NAS
+(`truenas-scale:5135`, deployed from the TrueNAS repo): every copy on a PC goes to the hub and comes out on the other
+PCs within a second, and the Shortcut imported with `truenas-scale` as its PC gets the newest from any of them.
+KeePassXC copies stay on the PC. While the hub is down, or on a single PC (`CLIP_HUB` unset in
+`clip-http.service`), clip-http and a Shortcut pointed at that PC sync directly, as before. The hub lets in your iOS
+devices and machines named `omarchy-*` (`CLIP_HUB_HOSTS`). The AirPods are on one machine at a time: click the
+crossed-out earbuds on the PC you're at. Only one PC can hold the iPhone's Messages link at a time.
 
 **Not automated: Tether's Bluetooth half** (messages, notifications, calls). `tether --bt-setup` prints the one-time
 system steps (bluetoothd `--experimental`, adapter class A/V Hands-Free via `tether-btclass@hci0`; both restart

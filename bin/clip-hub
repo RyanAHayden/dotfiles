@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+# Clipboard relay for the tailnet (meant for the NAS, always on): holds the newest clipboard, port 5135.
+#   PCs (clip-http with CLIP_HUB set): PUT / with their clipboard on every copy; GET /?since=N returns the newest
+#     (X-Version header) once it is newer than N, waiting up to 50 s for one.
+#   Phone (the Sync Clipboard Shortcut, host = this machine): POST / with its clipboard. If it changed since that
+#     phone's last sync it becomes the newest (204); otherwise the reply is the newest (200).
+# Callers: your own iOS devices and machines whose Tailscale name matches CLIP_HUB_HOSTS (default "omarchy-*"),
+# asked of tailscaled over its LocalAPI socket (TS_SOCKET). README: "iPhone and AirPods".
+import fnmatch, hashlib, http.client, json, os, socket, threading, urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+SOCK = os.environ.get("TS_SOCKET", "/run/tailscale/tailscaled.sock")
+HOSTS = os.environ.get("CLIP_HUB_HOSTS", "omarchy-*").split()
+MAX = 50 << 20
+cond = threading.Condition()
+cur = {"v": 0, "type": "text/plain; charset=utf-8", "data": b"", "h": None}
+last = {}  # phone IP -> hash of what it held after its last sync
+
+
+def localapi(path):
+    c = http.client.HTTPConnection("local-tailscaled.sock", timeout=5)
+    c.sock = socket.socket(socket.AF_UNIX)
+    c.sock.connect(SOCK)
+    c.request("GET", "/localapi/v0/" + path, headers={"Host": "local-tailscaled.sock"})
+    r = c.getresponse()
+    return json.loads(r.read() or b"{}") if r.status == 200 else {}
+
+
+def allowed(ip):
+    try:
+        me, who = localapi("status"), localapi("whois?addr=" + urllib.parse.quote(f"{ip}:1"))
+        if who["UserProfile"]["ID"] != me["Self"]["UserID"]:  # someone sharing into the tailnet
+            return False
+        node = who["Node"]
+        return node["Hostinfo"].get("OS") == "iOS" or any(fnmatch.fnmatch(node["ComputedName"], p) for p in HOSTS)
+    except (OSError, KeyError, ValueError):
+        return False
+
+
+def h(b):
+    return hashlib.sha256(b).digest()
+
+
+def store(data, ctype):  # caller holds cond
+    if h(data) != cur["h"]:
+        cur.update(v=cur["v"] + 1, type=ctype or "application/octet-stream", data=data, h=h(data))
+        cond.notify_all()
+
+
+class H(BaseHTTPRequestHandler):
+    def body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > MAX:
+            self.send_error(413)
+            return None
+        return self.rfile.read(n)
+
+    def reply(self, code, data=b"", ctype=None, v=None):
+        self.send_response(code)
+        if ctype:
+            self.send_header("Content-Type", ctype)
+        if v is not None:
+            self.send_header("X-Version", str(v))
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_PUT(self):  # a PC copied something
+        if not allowed(self.client_address[0]):
+            return self.send_error(403)
+        data = self.body()
+        if not data:
+            return self.reply(400) if data is not None else None
+        with cond:
+            store(data, self.headers.get("Content-Type"))
+            v = cur["v"]
+        self.reply(204, v=v)
+
+    def do_GET(self):  # a PC waits for something newer than ?since=
+        if not allowed(self.client_address[0]):
+            return self.send_error(403)
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        since = int(q.get("since", ["-1"])[0])
+        with cond:
+            cond.wait_for(lambda: cur["v"] > since and cur["h"], timeout=50)
+            snap = dict(cur)
+        if snap["v"] > since and snap["h"]:
+            return self.reply(200, snap["data"], snap["type"], snap["v"])
+        self.reply(204, v=snap["v"])
+
+    def do_POST(self):  # the phone's Shortcut
+        ip = self.client_address[0]
+        if not allowed(ip):
+            return self.send_error(403)
+        phone = self.body()
+        if phone is None:
+            return
+        with cond:
+            if phone and h(phone) != last.get(ip):
+                store(phone, self.headers.get("Content-Type"))
+                last[ip] = h(phone)
+                snap = None
+            else:
+                last[ip] = cur["h"]
+                snap = dict(cur)
+        if snap is None:
+            return self.reply(204)
+        self.reply(200, snap["data"], snap["type"] if snap["h"] else None)
+
+
+ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT", 5135))), H).serve_forever()
