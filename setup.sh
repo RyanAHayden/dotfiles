@@ -365,6 +365,13 @@ fi
 sudo pacman -S --needed --noconfirm vulkan-headers mangohud
 cc -O2 -shared -fPIC -fvisibility=hidden -o "$DOTFILES/.local/share/fps-cap/libfpscap.so" "$DOTFILES/.local/share/fps-cap/fpscap.c"
 
+echo "==> Tether (iPhone clipboard + files over Tailscale only; pair: iOS app > Connect Manually > omarchy-desktop:5134)"
+# ponytail: Bluetooth half (messages/notifications) skipped: needs bluetoothd --experimental + hands-free adapter class
+omarchy-pkg-aur-add tether-bin
+systemctl --user enable --now tetherd.service
+tether --trust-network if:tailscale0 >/dev/null
+command -v ufw >/dev/null && sudo ufw allow in on tailscale0 to any port 5134 proto tcp comment tether >/dev/null
+
 echo "==> Discord (SUPER+SHIFT+C, .config/hypr/bindings.lua; no ARM Linux client, so a web app there)"
 # the bindings and scratchpad rules match either window
 if omarchy-hw-x86; then

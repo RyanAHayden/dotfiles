@@ -17,6 +17,7 @@ Use at your own risk.
 - installs [disktree](https://github.com/tobi/disktree) (disk space treemap) with its settings from `.config/disktree`
 - installs Syncthing and starts it at login (Arch's user unit, no browser page; GUI at http://127.0.0.1:8384)
 - installs Tailscale and starts `tailscaled`; logging in (and `gh auth login`) is left for you and listed at the end, so setup never stops to ask
+- installs Tether (`tether-bin`) for iPhone clipboard sync and file transfer, over Tailscale only (home PC): starts `tetherd`, shows it only on `tailscale0`, opens 5134/tcp there. Pair once from the iOS app (Tether - Linux Companion) > Connect Manually > `omarchy-desktop`, port 5134; `tether pending` / `tether accept <fingerprint>` approves it here
 - sets dolphin as the file manager (archives open as folders, scripts run without a prompt)
 - installs sudoers rules for `reboot-to-windows` and `toggle-gpu-high.sh`
 - installs xpadneo (signed linux-omarchy-xpadneo) so GuliKit pads get Start/Back and rumble
