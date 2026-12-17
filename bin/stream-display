@@ -1,10 +1,11 @@
 #!/bin/bash
-# Sunshine prep-cmd: stream a headless output sized to the Moonlight client instead of DP-1, so a 16:10 Mac
-# fills edge to edge. Usage: stream-display start|stop. start reads SUNSHINE_CLIENT_WIDTH/HEIGHT/FPS.
-# DP-1 is turned off meanwhile so every workspace moves onto the stream; stop (also run when Sunshine starts,
-# in case a session died without its undo) turns it back on and the workspaces return.
+# Sunshine prep-cmd: stream a headless output sized to the Moonlight client instead of the PC's own screen, so a
+# 16:10 Mac fills edge to edge. Usage: stream-display start|stop. start reads SUNSHINE_CLIENT_WIDTH/HEIGHT/FPS.
+# The PC's monitors (whichever are on: DP-1, HDMI-A-1...) are turned off meanwhile so every workspace moves onto the
+# stream; stop (also run when Sunshine starts, in case a session died without its undo) turns them back on and the
+# workspaces return.
 # Sunshine runs undo only on app quit, so start also spawns a watcher for the session: a Moonlight disconnect
-# hands the desktop back to DP-1 (zoom reset), a reconnect/resume brings the stream output (and zoom) back.
+# hands the desktop back to the PC's monitors (zoom reset), a reconnect/resume brings the stream output (and zoom) back.
 export HYPRLAND_INSTANCE_SIGNATURE=${HYPRLAND_INSTANCE_SIGNATURE:-$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1)}
 name=STREAM
 log=$HOME/.config/sunshine/sunshine.log
@@ -15,13 +16,15 @@ stream_on() {
   hyprctl monitors all | grep -q "^Monitor $name " || hyprctl output create headless "$name" >/dev/null
   # scale 1.6 = about the Mac's own default looks-like size on a 2560x1600 stream
   hyprctl eval "hl.monitor({ output = \"$name\", mode = \"${w}x${h}@${fps}\", position = \"auto\", scale = 1.6 })" >/dev/null
-  hyprctl eval "hl.monitor({ output = \"DP-1\", disabled = true })" >/dev/null
+  for m in $(hyprctl monitors -j | jq -r --arg s "$name" '.[].name | select(. != $s)'); do
+    hyprctl eval "hl.monitor({ output = \"$m\", disabled = true })" >/dev/null
+  done
 }
 
 stream_off() {
   hyprctl eval "hl.config({ cursor = { invisible = false } })" >/dev/null
   hyprctl monitors all | grep -q "^Monitor $name " || return 0
-  # reload re-applies monitors.lua, which turns DP-1 back on at its usual scale
+  # reload re-applies monitors.lua, which turns the monitors back on at their usual scale
   hyprctl reload >/dev/null
   sleep 1
   hyprctl output remove "$name" >/dev/null
