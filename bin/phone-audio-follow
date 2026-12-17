@@ -1,0 +1,15 @@
+#!/bin/bash
+# The iPhone's audio plays through this PC only while Bluetooth headphones (the AirPods) are connected here, so
+# phone music follows the AirPods; otherwise it stays on the iPhone. Tether does the switching.
+# Runs as phone-audio-follow.service. ponytail: any Bluetooth sink counts as "the AirPods"
+set -u
+want=
+follow() {
+	pactl list short sinks | grep -q $'\tbluez_output\.' && w=here || w=phone
+	[[ $w == "$want" ]] && return
+	tether --bt-phone-audio "$w" >/dev/null 2>&1 && want=$w
+}
+follow
+pactl subscribe | while read -r line; do
+	[[ $line == *"'new' on sink"* || $line == *"'remove' on sink"* ]] && { sleep 1; follow; }
+done

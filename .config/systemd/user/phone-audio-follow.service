@@ -1,0 +1,10 @@
+[Unit]
+Description=iPhone audio plays here only while the AirPods are connected here (~/bin/phone-audio-follow)
+After=pipewire-pulse.service tetherd.service
+
+[Service]
+ExecStart=%h/bin/phone-audio-follow
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

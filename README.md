@@ -91,6 +91,10 @@ Not set up: Tether's Bluetooth half. `setup.sh` does Wi-Fi/Tailscale only (clipb
   `--experimental`, adapter class A/V Hands-Free via `tether-btclass@hci0`; both restart Bluetooth, so the AirPods
   and pads drop once). Then `tether bt pair <iPhone address>` and, on the iPhone, Bluetooth > (i) for this PC:
   Show Message Notifications + Sync Contacts. Phone must be in Bluetooth range; no Tailscale for this part
+- **iPhone audio follows the AirPods:** once the iPhone is paired over Bluetooth, Linux offers itself as a speaker
+  for it. `phone-audio-follow.service` (`~/bin/phone-audio-follow`) lets the iPhone's audio play through this PC
+  only while Bluetooth headphones are connected here, via `tether --bt-phone-audio here|phone`, so phone music
+  reaches the AirPods through the PC; otherwise it stays on the iPhone
 - **AirPods across PC and iPhone (beta):** `tether --bt-airpods-enable on`, then `tether --bt-airpods-handoff on` to
   hand them to the iPhone for a call and take them back after. Not the full macOS auto-switch: pick them on the
   iPhone (Control Center) to move them there. Left off because Pods (bar widget, mic) already talks to the AirPods

@@ -374,6 +374,7 @@ command -v ufw >/dev/null && sudo ufw allow in on tailscale0 to any port 5134 pr
 # iOS Shortcuts can't reach Tether, so a Back Tap shortcut uses ~/bin/clip-http (your iOS devices only, Tailscale only)
 systemctl --user daemon-reload
 systemctl --user enable --now clip-http.service
+systemctl --user enable --now phone-audio-follow.service # iPhone audio plays here only while the AirPods are here
 command -v ufw >/dev/null && sudo ufw allow in on tailscale0 to any port 5135 proto tcp comment clip-http >/dev/null
 
 echo "==> Discord (SUPER+SHIFT+C, .config/hypr/bindings.lua; no ARM Linux client, so a web app there)"
