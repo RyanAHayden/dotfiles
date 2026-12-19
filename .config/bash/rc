@@ -19,20 +19,14 @@ else
 fi
 source "$OMARCHY_PATH/default/bash/rc"
 
-# Add your own exports, aliases, and functions here.
-#
-# Make an alias for invoking commands you use constantly
-# alias p='python'
-
 export NVM_DIR="$HOME/.config/nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
 
 export MANPAGER='nvim +Man!'
 
 alias transcode="$HOME/scripts/transcode_video.sh"
 alias bgmv="$HOME/scripts/big_move.sh"
-
 
 # My scripts: ~/.local/bin (cld, clds, ...) and ~/bin, both linked from dotfiles
 export PATH="$HOME/.local/bin:$PATH:$HOME/bin"
