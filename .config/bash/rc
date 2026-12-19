@@ -19,10 +19,6 @@ else
 fi
 source "$OMARCHY_PATH/default/bash/rc"
 
-export NVM_DIR="$HOME/.config/nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
-
 export MANPAGER='nvim +Man!'
 
 # My scripts: ~/.local/bin (cld, clds, ...) and ~/bin, both linked from dotfiles
