@@ -188,7 +188,7 @@ a one-line file, `~/.local/state/fps-cap/<game>`, else `.../default` (0 or missi
 every 250 ms, so changes apply mid-game. `<game>` is `wine-<Exe>` for Proton (Fortnite:
 `wine-FortniteClient-Win64-Shipping`), else the exe name. The layer is on wherever `MANGOHUD=1` is, so it applies to
 games launched with `mangohud %command%`. Fortnite: the Epic Games Launcher entry
-(`.local/share/applications/appimage-epic-games-launcher.desktop`) starts the launcher with `MANGOHUD=1`, and the
+(`.local/bin/epic-games`) starts the launcher with `MANGOHUD=1`, and the
 game inherits it. Quit the launcher from the tray first. 64-bit games only.
 
 MangoHud is only the overlay (`.config/MangoHud/MangoHud.conf`, hidden at launch). Its own limiter isn't used:

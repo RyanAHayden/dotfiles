@@ -1,0 +1,7 @@
+#!/bin/bash
+# Start the newest Epic Games Launcher AppImage in ~/Applications (its filename has a hash). Args pass through.
+# MANGOHUD=1 enables MangoHud's Vulkan layer: Fortnite (DXVK) inherits it, so ~/bin/fps-cap.sh caps it like Steam games
+# EGL_PROTON_PIN: the launcher auto-upgraded to GE-Proton11-14 (2026-12-05) and Fortnite died in the lobby on it; 10-34 was stable
+app=$(ls -t ~/Applications/EpicGamesLauncher-*.AppImage 2>/dev/null | head -1)
+[[ -n $app ]] || { notify-send "Epic Games Launcher" "No AppImage in ~/Applications"; exit 1; }
+MANGOHUD=1 EGL_PROTON_PIN=GE-Proton10-34 exec "$app" "$@"
