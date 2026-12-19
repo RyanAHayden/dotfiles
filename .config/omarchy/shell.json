@@ -1,6 +1,6 @@
 {
   "bar": {
-    "background": "none",
+    "background": "opaque",
     "centerAnchor": "omarchy.clock",
     "id": "ryha.bar",
     "layout": {
@@ -118,10 +118,10 @@
           "id": "omarchy.monitor"
         },
         {
-          "id": "omarchy.clock",
           "birthYear": 0,
           "format": "dddd h:mm AP",
           "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "omarchy.clock",
           "lifeExpectancy": 90,
           "verticalFormat": "hh\n—\nmm\nAP"
         },
