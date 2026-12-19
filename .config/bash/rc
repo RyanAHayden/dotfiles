@@ -25,9 +25,6 @@ export NVM_DIR="$HOME/.config/nvm"
 
 export MANPAGER='nvim +Man!'
 
-alias transcode="$HOME/scripts/transcode_video.sh"
-alias bgmv="$HOME/scripts/big_move.sh"
-
 # My scripts: ~/.local/bin (cld, clds, ...) and ~/bin, both linked from dotfiles
 export PATH="$HOME/.local/bin:$PATH:$HOME/bin"
 

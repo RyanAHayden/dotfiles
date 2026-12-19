@@ -1,0 +1,17 @@
+#!/bin/bash
+# Transcode mp4/MP4 files (given as args) to .mov in a 'converted' subfolder
+# of the current directory. The mp4 originals are kept.
+# Usage: cd into a folder of footage, then run: transcode *
+# Requires: ffmpeg
+
+DONE_DIR="./converted"
+
+for f in "$@"; do
+	[ -f "$f" ] || continue
+	case "$f" in
+	*.mp4 | *.MP4)
+		mkdir -p "$DONE_DIR" || continue
+		# re-encode video to DNxHR (Resolve can't decode H.264/H.265 on Linux, especially the free version)
+		ffmpeg -i "$f" -c:v dnxhd -profile:v dnxhr_hq -pix_fmt yuv422p -c:a pcm_s24le -ar 48000 -y "$DONE_DIR/${f%.*}.mov";
+  esac
+done

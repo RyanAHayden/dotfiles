@@ -1,0 +1,36 @@
+#!/bin/bash
+set -euo pipefail
+
+usage() {
+  cat <<EOF
+Usage: $(basename "$0") [-h] SRC DST
+
+Move all files in SRC (non-recursive) into DST. Existing files in DST are
+left untouched (no clobber).
+
+  SRC   source directory
+  DST   destination directory (~ is expanded)
+  -h    show this help
+EOF
+}
+
+while getopts ":h" opt; do
+  case "$opt" in
+    h) usage; exit 0 ;;
+    *) usage >&2; exit 1 ;;
+  esac
+done
+shift $((OPTIND - 1))
+
+if [[ $# -ne 2 ]]; then
+  usage >&2
+  exit 1
+fi
+
+src="$1"
+dst="${2/#\~/$HOME}"
+
+[[ -d "$src" ]] || { echo "error: no such directory: $src" >&2; exit 1; }
+[[ -d "$dst" ]] || { echo "error: no such directory: $dst" >&2; exit 1; }
+
+find "$src" -mindepth 1 -maxdepth 1 -exec mv -n -t "$dst" {} +
