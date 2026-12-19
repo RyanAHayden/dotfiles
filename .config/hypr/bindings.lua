@@ -340,3 +340,23 @@ do
 		{ ignore_mods = true, dont_inhibit = true }
 	)
 end
+
+-- Opensky (voice/screen desktop agent), from its packaging/omarchy/opensky.lua
+o.bind("SUPER + ALT + O", "Open Opensky", os.getenv("HOME") .. "/.local/bin/opensky")
+o.bind("SUPER + ALT + ESCAPE", "Stop Opensky", os.getenv("HOME") .. "/.local/bin/opensky --stop")
+hl.window_rule({
+    name = "opensky-bar",
+    match = { title = "^Opensky$" },
+    float = true,
+    pin = true,
+    move = { "monitor_w * 0.5 - window_w * 0.5", 40 },
+})
+hl.window_rule({
+    name = "opensky-annotations",
+    match = { title = "^Opensky Overlay$" },
+    float = true,
+    no_focus = true,
+    no_initial_focus = true,
+    move = { 0, 0 },
+    size = { "monitor_w", "monitor_h" },
+})
