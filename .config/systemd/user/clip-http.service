@@ -1,5 +1,8 @@
 [Unit]
 Description=Clipboard endpoint for iPhone Shortcuts over Tailscale (~/bin/clip-http)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
 # this machine's choice, written by setup.sh: CLIP_HUB=<machine running clip-hub>; empty = this PC and the phone only
