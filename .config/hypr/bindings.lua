@@ -90,7 +90,7 @@ o.rebind("SUPER + CTRL + W", "Wi-Fi", { panel = "omarchy.network" }) -- was: Bac
 
 -- Restore the pre-Quattro audio TUI instead of the built-in shell panel (Bluetooth keeps Omarchy's panel)
 o.rebind("SUPER + CTRL + A", "Audio (wiremix)", "uwsm-app -- xdg-terminal-exec --app-id=wiremix -- wiremix") -- was: Audio panel (omarchy.audio); also on SUPER+SHIFT+S
-o.bind("SUPER + ALT + M", "Mic: Scarlett / AirPods (Pods)", "~/bin/mic-toggle") -- ~/bin/mic-toggle
+o.bind("SUPER + ALT + M", "Mic: this PC / AirPods (Pods)", "~/bin/mic-toggle") -- ~/bin/mic-toggle
 
 -- Laptop keys (keyd): Caps -> Ctrl, Fn + hjkl -> arrows. setup.sh turns it on once on laptops, off on the desktop; ~/bin/laptop-keys
 o.bind("SUPER + CTRL + ALT + K", "Toggle laptop keys: Caps as Ctrl and Fn+hjkl as arrows", "~/bin/laptop-keys toggle")

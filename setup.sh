@@ -290,6 +290,9 @@ else
     https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/spotify.png
 fi
 
+echo "==> Bluetooth headphones stay in full quality when an app uses a mic (stowed WirePlumber config, applied live)"
+wpctl settings bluetooth.autoswitch-to-headset-profile false >/dev/null 2>&1 || true
+
 echo "==> dictation: Voxtype with Parakeet, 10 min limit (meetings + ARM fallback; config stowed from .config/voxtype)"
 # not omarchy-install-dictation-voxtype: it stops to ask. Plain --download only fetches the Whisper model, so name it
 sudo pacman -S --needed --noconfirm wtype voxtype-bin
@@ -321,11 +324,19 @@ CLEANUP_PROVIDER=local
 LOCAL_CLEANUP_MODEL=openwhispr-text-edit-2b-v1-q4_k_m
 LLAMA_VULKAN_ENABLED=true
 ACTIVATION_MODE=tap
+FLOATING_ICON_AUTO_HIDE=true
+PANEL_START_POSITION=center
 START_MINIMIZED=true
 EOF
   fi
-  [ -d ~/.cache/openwhispr/parakeet-models/openwhispr-ribbon-1 ] ||
-    later+=("OpenWhispr: open it once to finish local-only onboarding (Ribbon 1 + local cleanup model)")
+  # openwhispr-launch skips the app's setup wizard and picks these models on the first start
+  "$DOTFILES/.local/bin/openwhispr-models" openwhispr-ribbon-1 openwhispr-text-edit-2b-v1-q4_k_m ||
+    later+=("OpenWhispr: model download failed; run openwhispr-models openwhispr-ribbon-1 openwhispr-text-edit-2b-v1-q4_k_m")
+  # bindings.lua picks OpenWhispr or Voxtype when Hyprland loads it, which was before this install
+  hyprctl reload >/dev/null 2>&1 || true
+  if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && ! pgrep -x open-whispr-app >/dev/null; then
+    setsid -f uwsm-app -- "$DOTFILES/.local/bin/openwhispr-launch" --hidden >/dev/null 2>&1 || true # next login: autostart.lua
+  fi
 fi
 
 echo "==> Syncthing (Arch's user unit: starts at login, no browser page)"
@@ -367,8 +378,8 @@ if [ "$APPLE" = y ]; then
     sudo ufw allow in on tailscale0 to any port 5135 proto tcp comment clip-http >/dev/null
   fi
   if $work; then # a work PC keeps its own shell.json, so put the AirPods widgets on its bar
-    omarchy bar put superwhisper.pods >/dev/null
-    omarchy bar put ryha.airpods-connect >/dev/null
+    omarchy bar put superwhisper.pods --after omarchy.bluetooth >/dev/null
+    omarchy bar put ryha.airpods-connect --after superwhisper.pods >/dev/null
   fi
   tether --list-devices 2>&1 | grep -q '"[0-9a-f]\{64\}"' ||
     later+=("iPhone: pair in the Tether app (Connect Manually > $(hostname):5134); clipboard Shortcut: docs/remote.md, PC name ${CLIP_HUB:-$(hostname)}")

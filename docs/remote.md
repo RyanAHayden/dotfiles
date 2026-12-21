@@ -10,7 +10,7 @@ Unit: `app-dev.lizardbyte.app.Sunshine.service` (`capture = kms`, ports reserved
 
 ## iPhone and AirPods (`APPLE=y`)
 
-- **AirPods (Pods):** `superwhisper.pods` + `ryha.airpods-connect` in the bar (keep Pods' "hide when disconnected" on). `pods-default-guard.service` keeps the Scarlett XLR as default mic; `SUPER+ALT+M` (`~/bin/mic-toggle`) toggles mics.
+- **AirPods (Pods):** `superwhisper.pods` + `ryha.airpods-connect` in the bar (keep Pods' "hide when disconnected" on). `pods-default-guard.service` keeps the Scarlett XLR as default mic; `SUPER+ALT+M` (`~/bin/mic-toggle`) switches between the PC's mic and the AirPods mic (off in Pods when not in use, so playback stays full quality).
 - **Tether (`tailscale0:5134`):** Pair in iOS *Tether - Linux Companion* → Connect Manually → `<tailscale-name>:5134`, then `tether pending` / `tether accept <fingerprint>`.
 - **Clipboard Back Tap (`clip-http.service`, `tailscale0:5135`):** Bidirectional text/image sync restricted to your own Tailscale iOS devices (KeePassXC stays local). Install [sync-clipboard.shortcut](https://github.com/RyanAHayden/dotfiles/raw/main/shortcuts/sync-clipboard.shortcut) and enter this PC's (or hub's) Tailscale name. Re-signing edits on Mac:
   ```bash

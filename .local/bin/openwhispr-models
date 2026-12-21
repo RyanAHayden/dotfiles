@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Download OpenWhispr's local models where the app looks for them: openwhispr-models <model id>...
+URLs and checksums come from the installed app's own catalog. Models already there are skipped."""
+import hashlib, json, os, shutil, struct, subprocess, sys, tarfile
+
+ASAR = "/opt/openwhispr/resources/app.asar"
+cache = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "openwhispr")
+
+
+def catalog():
+    with open(ASAR, "rb") as f:
+        _, header_size, _, json_size = struct.unpack("<4I", f.read(16))
+        node = json.loads(f.read(json_size))
+        for part in ("src", "models", "modelRegistryData.json"):
+            node = node["files"][part]
+        f.seek(8 + header_size + int(node["offset"]))
+        return json.loads(f.read(node["size"]))
+
+
+def fetch(url, sha256, dest):
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    part = dest + ".part"
+    subprocess.run(["curl", "-fL", "--retry", "3", "-C", "-", "--progress-bar", "-o", part, url], check=True)
+    with open(part, "rb") as f:
+        got = hashlib.file_digest(f, "sha256").hexdigest()
+    if got != sha256:
+        os.remove(part)
+        sys.exit(f"openwhispr-models: checksum mismatch for {url}")
+    os.replace(part, dest)
+
+
+registry = catalog()
+text_models = {m["id"]: (p, m) for p in registry["localProviders"] for m in p["models"]}
+for model in sys.argv[1:]:
+    if model in registry["parakeetModels"]:
+        m = registry["parakeetModels"][model]
+        models = os.path.join(cache, "parakeet-models")
+        dest = os.path.join(models, model)
+        if os.path.isdir(dest):
+            continue
+        print(f"Downloading {m['name']} ({m['size']})", flush=True)
+        archive, tmp = dest + ".tar.bz2", dest + ".extracting"
+        fetch(m["downloadUrl"], m["sha256"], archive)
+        shutil.rmtree(tmp, ignore_errors=True)
+        with tarfile.open(archive) as tar:
+            tar.extractall(tmp, filter="data")
+        os.rename(os.path.join(tmp, m["extractDir"]), dest)
+        os.rmdir(tmp)
+        os.remove(archive)
+    elif model in text_models:
+        provider, m = text_models[model]
+        dest = os.path.join(cache, "models", m["fileName"])
+        if os.path.isfile(dest):
+            continue
+        print(f"Downloading {m['name']} ({m['size']})", flush=True)
+        base = provider.get("baseUrl") or "https://huggingface.co"
+        fetch(f"{base}/{m['hfRepo']}/resolve/{m.get('revision') or 'main'}/{m['fileName']}", m["sha256"], dest)
+    else:
+        sys.exit(f"openwhispr-models: unknown model {model}")

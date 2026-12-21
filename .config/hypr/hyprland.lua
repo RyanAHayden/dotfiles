@@ -226,6 +226,14 @@ hl.on("window.fullscreen", function(w)
 	end
 end)
 
+-- OpenWhispr's overlay is a mostly transparent window: blur, shadow or a border draws a box around it
+o.window({ class = "^open-whispr$", title = "^Voice Recorder$" }, {
+	no_blur = true,
+	no_shadow = true,
+	border_size = 0,
+	opacity = "1.0 override 1.0 override",
+})
+
 -- File pickers via xdg portal (FileChooser=kde in ~/.config/xdg-desktop-portal/hyprland-portals.conf)
 hl.env("GTK_USE_PORTAL", "1")
 hl.env("GDK_DEBUG", "portals")
