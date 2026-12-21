@@ -31,16 +31,23 @@ o.bind(
 	'uwsm-app -- xdg-terminal-exec --dir="$(omarchy-cmd-terminal-cwd)" bash -c "tmux"'
 )
 
+hl.unbind("ALT + SPACE") -- was: Omarchy Toggle dictation (Voxtype)
+hl.unbind("ALT + Alt_R") -- was: Omarchy Start/Stop dictation push-to-talk (Voxtype)
 hl.unbind("SUPER + ALT + SPACE")
+local dictate = "command -v openwhispr >/dev/null && openwhispr --toggle-dictation || omarchy dictation toggle"
+local voxtype_meeting = "voxtype meeting status --json | jq -e .active >/dev/null && voxtype meeting stop || voxtype meeting start"
+o.bind("SUPER + ALT + SPACE", "Dictate", dictate) -- OpenWhispr on x86_64, Voxtype fallback elsewhere
+-- Right Alt (physical keycode 108; input.lua sets compose:ralt so it emits Multi_key with no ALT modifier)
+o.bind("code:108", "Dictate (Right Alt)", dictate)
 o.bind(
-	"SUPER + ALT + SPACE",
-	"Dictate",
-	"command -v openwhispr >/dev/null && openwhispr --toggle-dictation || omarchy dictation toggle"
-) -- OpenWhispr on x86_64, Voxtype fallback elsewhere (meetings stay on Voxtype below)
+	"SUPER + code:108",
+	"Record meeting (OpenWhispr)",
+	"command -v openwhispr >/dev/null && openwhispr --toggle-meeting || (" .. voxtype_meeting .. ")"
+)
 o.bind(
 	"SUPER + SHIFT + ALT + SPACE",
 	"Record meeting (start/stop)",
-	"voxtype meeting status --json | jq -e .active >/dev/null && voxtype meeting stop || voxtype meeting start"
+	voxtype_meeting
 ) -- on-device transcript in ~/.local/share/voxtype/meetings
 
 hl.unbind("SUPER + SHIFT + RETURN") -- was: Browser
@@ -173,12 +180,6 @@ hl.unbind("SUPER + CTRL + O") -- was: Omarchy toggle menu
 o.bind("SUPER + CTRL + O", "Toggle TV output", "~/bin/toggle-tv-power.sh")
 -- Stretched 1440x1080 on DP-1 for games (replaces gamescope, which kept losing the GPU)
 o.bind("SUPER + CTRL + ALT + S", "Toggle stretched res", "~/bin/toggle-stretch-res.sh")
--- Frame cap, live and saved per game (bin/fps-cap.sh); Shift+F1 MangoHud overlay
-o.bind("SHIFT + F1", "Toggle MangoHud overlay", "~/bin/fps-cap.sh hud")
-o.bind("SHIFT + F2", "Frame cap: type one", "~/bin/fps-cap.sh ask")
-o.bind("SHIFT + F3", "Frame cap 165/200", "~/bin/fps-cap.sh 165 200")
-o.bind("SHIFT + F4", "Frame cap 240/320/400/480", "~/bin/fps-cap.sh 240 320 400 480")
-o.bind("SHIFT + F5", "Frame cap off", "~/bin/fps-cap.sh 0")
 
 -- Focus lock: new windows open without stealing focus
 hl.unbind("SUPER + SHIFT + O") -- was: Obsidian

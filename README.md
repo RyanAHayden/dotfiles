@@ -7,7 +7,7 @@ Use at your own risk.
 `./setup.sh` is safe to re-run — prompts (`STEAM`, `SUNSHINE`, `APPLE`, `CLIP_HUB`, sudo) happen up front, or pass env vars ahead of time (`STEAM=n APPLE=n ./setup.sh`).
 
 - **Stow:** links the repo with `--adopt` (`.local/` stowed separately); shared shell config lives in `.config/bash/rc`, while `~/.bashrc` and `~/.config/hypr/local.lua` stay untracked per machine.
-- **Look & apps:** [ryha-omarchy-theme](https://github.com/RyanAHayden/ryha-omarchy-theme), [zen](https://github.com/RyanAHayden/zen) (`~/zen`), [vencord](https://github.com/RyanAHayden/vencord) (`~/vencord`, theme `https://raw.githubusercontent.com/refact0r/system24/refs/heads/main/theme/flavors/system24-auto.theme.css`), [nvim](https://github.com/RyanAHayden/nvim) (`~/nvim`), [lazycode](https://github.com/RyanAHayden/lazycode) (`~/lazycode`), [obsidian](https://github.com/RyanAHayden/obsidian) (`~/obsidian`, vault `~/sync/obsidian/notes`), Spotify (web app on ARM), Dolphin, `wiremix`, `mangohud`, [disktree](https://github.com/tobi/disktree), `xpadneo`.
+- **Look & apps:** [ryha-omarchy-theme](https://github.com/RyanAHayden/ryha-omarchy-theme), [zen](https://github.com/RyanAHayden/zen) (`~/zen`), [vencord](https://github.com/RyanAHayden/vencord) (`~/vencord`, theme `https://raw.githubusercontent.com/refact0r/system24/refs/heads/main/theme/flavors/system24-auto.theme.css`), [nvim](https://github.com/RyanAHayden/nvim) (`~/nvim`), [lazycode](https://github.com/RyanAHayden/lazycode) (`~/lazycode`), [obsidian](https://github.com/RyanAHayden/obsidian) (`~/obsidian`, vault `~/sync/obsidian/notes`), Spotify (web app on ARM), Dolphin, `wiremix`, [disktree](https://github.com/tobi/disktree), `xpadneo`.
 - **Dictation:** OpenWhispr (`SUPER+ALT+SPACE` on x86_64: `openwhispr-vulkan` with Vulkan, else `openwhispr-bin`) + `ydotool`/`ydotool.service`, launched via `openwhispr-launch` so Hyprland dotfiles stay untouched. Voxtype stays idle in the bar (`io.voxtype.settings`) for meeting recording (`SUPER+SHIFT+ALT+SPACE`) and as the ARM fallback.
 - **Sync & network:** Syncthing (`http://127.0.0.1:8384`) and Tailscale (login left to the end).
 - **Optional:** [steam](https://github.com/RyanAHayden/steam) (x86_64), Sunshine, and iPhone + AirPods. Sudoers rules installed for `reboot-to-windows` and `toggle-gpu-high.sh`.
@@ -22,5 +22,12 @@ Remembered on future runs (`./setup.sh --home` undoes it):
 ## Guides
 
 - **[Remote access & Apple devices](docs/remote.md)** — Sunshine/Moonlight, AirPods & iPhone (Pods, Tether, Back Tap clipboard, `CLIP_HUB`), `wake-pc`, tmux SSH image paste
-- **[Gaming](docs/gaming.md)** — Steam, Fortnite (EAC), stretched res, custom Vulkan FPS cap (`Shift+F1`–`F5`)
+- **[Gaming](docs/gaming.md)** — Steam, Fortnite (EAC), stretched res
 - **[Disk encryption / Secure Boot](etc/initcpio/README.md)** — TPM2 unlock (afterwards run `omarchy system login $USER --no-autologin` to keep a login password)
+
+## Retired
+
+Archived on the [`retired`](https://github.com/RyanAHayden/dotfiles/tree/retired) branch (or earlier history) if ever needed back:
+
+- **MangoHud + custom Vulkan FPS cap** (`retired` branch): `.config/MangoHud/MangoHud.conf`, `bin/fps-cap.sh`, `.local/share/fps-cap/fpscap.c`, `.local/share/vulkan/implicit_layer.d/fps_cap.json`, `Shift+F1`–`F5` binds in `.config/hypr/bindings.lua`, and build steps in `setup.sh`.
+- **Legacy `local.workspaces` shell plugin, `bin/freellmapi-token`, vendored `bin/umu-run`** (commit `e643f88`, parent of `retired`): superseded by `ryha.bar` and Arch's `umu-launcher` package.

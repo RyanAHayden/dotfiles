@@ -299,7 +299,7 @@ systemctl --user enable --now voxtype.service
 omarchy-dictation-use voxtype
 
 if omarchy-hw-x86; then
-  echo "==> dictation: OpenWhispr (SUPER+ALT+SPACE; Voxtype stays idle in the bar for meetings)"
+  echo "==> dictation: OpenWhispr (Right Alt / SUPER+ALT+SPACE; SUPER+Right Alt for meetings)"
   if omarchy-hw-vulkan; then
     omarchy-pkg-aur-add openwhispr-vulkan
   else
@@ -454,10 +454,6 @@ if $work; then
   finish
   exit 0
 fi
-
-# Frame-cap Vulkan layer (bin/fps-cap.sh); built here, the .so is gitignored
-sudo pacman -S --needed --noconfirm vulkan-headers mangohud
-cc -O2 -shared -fPIC -fvisibility=hidden -o "$DOTFILES/.local/share/fps-cap/libfpscap.so" "$DOTFILES/.local/share/fps-cap/fpscap.c"
 
 echo "==> Discord (SUPER+SHIFT+C, .config/hypr/bindings.lua; no ARM Linux client, so a web app there)"
 # the bindings and scratchpad rules match either window

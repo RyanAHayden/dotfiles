@@ -2,7 +2,6 @@
 # Stretched res for games without gamescope: DP-1 runs a custom 1440x1080 mode and the
 # monitor's scaler stretches it. Persists through reloads while the flag file exists.
 # Usage: toggle-stretch-res.sh [on|off] (no arg toggles). stretch-run wraps a game launch.
-# Frame cap: ~/bin/fps-cap.sh (launch games with: mangohud %command%).
 MODE="1440x1080@480"
 FLAG_FILE="$HOME/.local/state/omarchy/toggles/hypr/stretch-res.lua"
 nid="${XDG_RUNTIME_DIR:-/tmp}/$(basename "$0").nid" # replace the last toast instead of stacking

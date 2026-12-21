@@ -1,7 +1,139 @@
 #!/bin/bash
 # Launch OpenWhispr with HYPRLAND_CONFIG pointed at a stub so it never edits stowed dotfiles.
-stub="$HOME/.config/open-whispr/hypr-stub/hyprland.lua"
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/open-whispr"
+stub="$config_dir/hypr-stub/hyprland.lua"
 mkdir -p "${stub%/*}"
 [ -e "$stub" ] || : >"$stub"
+
+# Once per profile (when OpenWhispr isn't running), turn off "Meeting detected — Want to take notes?"
+# prompts and background process detection in Chromium's Local Storage LevelDB.
+sentinel="$config_dir/.meeting-notif-disabled"
+leveldb_dir="$config_dir/Local Storage/leveldb"
+if [ ! -e "$sentinel" ] && [ -f "$leveldb_dir/CURRENT" ] && ! pgrep -x open-whispr-app >/dev/null 2>&1; then
+  python3 - "$leveldb_dir" <<'PY' && : >"$sentinel"
+import glob, os, struct, sys
+
+db_dir = sys.argv[1]
+logs = sorted(glob.glob(os.path.join(db_dir, "*.log")))
+if not logs:
+    sys.exit(1)
+
+table = []
+for i in range(256):
+    c = i
+    for _ in range(8):
+        c = (c >> 1) ^ 0x82F63B78 if (c & 1) else (c >> 1)
+    table.append(c)
+
+def crc32c(buf):
+    c = 0xFFFFFFFF
+    for b in buf:
+        c = table[(c ^ b) & 0xFF] ^ (c >> 8)
+    return c ^ 0xFFFFFFFF
+
+def mask_crc(c):
+    return (((c >> 15) | (c << 17)) + 0xA282EAD8) & 0xFFFFFFFF
+
+def varint(n):
+    out = bytearray()
+    while n >= 0x80:
+        out.append((n & 0x7F) | 0x80)
+        n >>= 7
+    out.append(n)
+    return bytes(out)
+
+def read_varint(buf, i):
+    val, shift = 0, 0
+    while True:
+        b = buf[i]; i += 1
+        val |= (b & 0x7F) << shift
+        if not (b & 0x80):
+            return val, i
+        shift += 7
+
+def iter_wal_records(data):
+    pos, acc = 0, bytearray()
+    while pos + 7 <= len(data):
+        rem = 32768 - (pos % 32768)
+        if rem < 7:
+            pos += rem
+            continue
+        crc, length, rtype = struct.unpack_from("<IHB", data, pos)
+        if rtype == 0 or pos + 7 + length > len(data):
+            break
+        chunk = data[pos + 7:pos + 7 + length]
+        pos += 7 + length
+        if rtype == 1:
+            yield bytes(chunk)
+        elif rtype == 2:
+            acc = bytearray(chunk)
+        elif rtype == 3:
+            acc.extend(chunk)
+        elif rtype == 4:
+            acc.extend(chunk)
+            yield bytes(acc)
+            acc = bytearray()
+
+max_seq = 0
+for lp in logs:
+    for rec in iter_wal_records(open(lp, "rb").read()):
+        if len(rec) >= 12:
+            seq, count = struct.unpack_from("<QI", rec, 0)
+            if count > 0:
+                max_seq = max(max_seq, seq + count - 1)
+
+manifest_name = open(os.path.join(db_dir, "CURRENT"), "r", encoding="utf-8").read().strip()
+manifest_path = os.path.join(db_dir, manifest_name)
+if os.path.isfile(manifest_path):
+    for rec in iter_wal_records(open(manifest_path, "rb").read()):
+        i = 0
+        while i < len(rec):
+            tag, i = read_varint(rec, i)
+            if tag in (2, 3, 4, 9):
+                val, i = read_varint(rec, i)
+                if tag == 4:
+                    max_seq = max(max_seq, val)
+            elif tag == 1:
+                slen, i = read_varint(rec, i)
+                i += slen
+            else:
+                break
+
+kvs = [
+    (b"_file://\x00\x01notifyMeetingDetection", b"\x01false"),
+    (b"_file://\x00\x01meetingProcessDetection", b"\x01false"),
+]
+batch = bytearray(struct.pack("<QI", max_seq + 1, len(kvs)))
+for k, v in kvs:
+    batch.append(1)
+    batch.extend(varint(len(k)) + k + varint(len(v)) + v)
+
+active_log = logs[-1]
+pos = os.path.getsize(active_log)
+out = bytearray()
+remaining = bytes(batch)
+first = True
+while remaining:
+    rem = 32768 - (pos % 32768)
+    if rem < 7:
+        out.extend(b"\x00" * rem)
+        pos += rem
+        rem = 32768
+    avail = rem - 7
+    chunk, remaining = remaining[:avail], remaining[avail:]
+    last = not remaining
+    rtype = 1 if (first and last) else (2 if first else (4 if last else 3))
+    out.extend(struct.pack("<IHB", mask_crc(crc32c(bytes([rtype]) + chunk)), len(chunk), rtype))
+    out.extend(chunk)
+    pos += 7 + len(chunk)
+    first = False
+
+with open(active_log, "ab") as f:
+    f.write(out)
+    f.flush()
+    os.fsync(f.fileno())
+PY
+fi
+
 export HYPRLAND_CONFIG="$stub"
 exec /usr/bin/openwhispr "$@"
