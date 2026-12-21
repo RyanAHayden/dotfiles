@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=OpenWhispr
+Comment=Voice-to-text dictation with local and cloud AI models (Vulkan GPU)
+Exec=openwhispr-launch %U
+Icon=openwhispr
+Type=Application
+Categories=Utility;AudioVideo;
+StartupWMClass=open-whispr
+MimeType=x-scheme-handler/openwhispr;

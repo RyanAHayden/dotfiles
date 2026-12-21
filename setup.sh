@@ -290,13 +290,43 @@ else
     https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/spotify.png
 fi
 
-echo "==> dictation: Voxtype with Parakeet, 10 min limit (SUPER+ALT+SPACE; config stowed from .config/voxtype)"
+echo "==> dictation: Voxtype with Parakeet, 10 min limit (meetings + ARM fallback; config stowed from .config/voxtype)"
 # not omarchy-install-dictation-voxtype: it stops to ask. Plain --download only fetches the Whisper model, so name it
 sudo pacman -S --needed --noconfirm wtype voxtype-bin
 voxtype setup --download --no-post-install --model "$(voxtype config get parakeet.model)"
 voxtype setup systemd
 systemctl --user enable --now voxtype.service
 omarchy-dictation-use voxtype
+
+if omarchy-hw-x86; then
+  echo "==> dictation: OpenWhispr (SUPER+ALT+SPACE; Voxtype stays idle in the bar for meetings)"
+  if omarchy-hw-vulkan; then
+    omarchy-pkg-aur-add openwhispr-vulkan
+  else
+    omarchy-pkg-aur-add openwhispr-bin
+  fi
+  sudo pacman -S --needed --noconfirm ydotool
+  id -nG "$USER" | grep -qw input || sudo usermod -aG input "$USER"
+  systemctl --user daemon-reload
+  systemctl --user enable --now ydotool.service
+  mkdir -p ~/.config/open-whispr/hypr-stub
+  [ -e ~/.config/open-whispr/hypr-stub/hyprland.lua ] || : >~/.config/open-whispr/hypr-stub/hyprland.lua
+  if [ ! -e ~/.config/open-whispr/.env ]; then
+    cat >~/.config/open-whispr/.env <<'EOF'
+# OpenWhispr Environment Variables
+LOCAL_TRANSCRIPTION_PROVIDER=nvidia
+PARAKEET_MODEL=openwhispr-ribbon-1
+DICTATION_LANGUAGE=auto
+CLEANUP_PROVIDER=local
+LOCAL_CLEANUP_MODEL=openwhispr-text-edit-2b-v1-q4_k_m
+LLAMA_VULKAN_ENABLED=true
+ACTIVATION_MODE=tap
+START_MINIMIZED=true
+EOF
+  fi
+  [ -d ~/.cache/openwhispr/parakeet-models/openwhispr-ribbon-1 ] ||
+    later+=("OpenWhispr: open it once to finish local-only onboarding (Ribbon 1 + local cleanup model)")
+fi
 
 echo "==> Syncthing (Arch's user unit: starts at login, no browser page)"
 # an old dotfiles override (removed) bound it to a mount that never exists, so it never ran; drop its stow link
@@ -319,7 +349,7 @@ if ! tailscale status >/dev/null 2>&1; then
 fi
 
 if [ "$APPLE" = y ]; then
-  echo "==> iPhone + AirPods (README: iPhone and AirPods)"
+  echo "==> iPhone + AirPods (docs/remote.md)"
   # Pods: battery, listening modes, 64 kHz mic without the headset profile (bar widget superwhisper.pods)
   sudo pacman -S --needed --noconfirm pods
   omarchy-pkg-aur-add tether-bin # iPhone clipboard + files, over Tailscale only
@@ -341,7 +371,7 @@ if [ "$APPLE" = y ]; then
     omarchy bar put ryha.airpods-connect >/dev/null
   fi
   tether --list-devices 2>&1 | grep -q '"[0-9a-f]\{64\}"' ||
-    later+=("iPhone: pair in the Tether app (Connect Manually > $(hostname):5134); clipboard Shortcut: README > iPhone and AirPods, PC name ${CLIP_HUB:-$(hostname)}")
+    later+=("iPhone: pair in the Tether app (Connect Manually > $(hostname):5134); clipboard Shortcut: docs/remote.md, PC name ${CLIP_HUB:-$(hostname)}")
 fi
 
 echo "==> nvim config (github.com/RyanAHayden/nvim, shared with hypr-mac)"

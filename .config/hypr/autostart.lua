@@ -19,3 +19,10 @@ o.launch_on_start("~/bin/dpms-guard")
 -- Windows-style Alt+Tab preview overlay (from github.com/ilsmith0421/dotfiles).
 o.launch_on_start("quickshell -n -p $HOME/.config/quickshell/recent-windows")
 hl.layer_rule({ match = { namespace = "recent-window-switcher" }, no_anim = true, animation = "none" })
+
+-- OpenWhispr local GPU dictation (tray-only on login; openwhispr-launch stubs HYPRLAND_CONFIG so dotfiles stay untouched)
+local openwhispr = io.open("/usr/bin/openwhispr")
+if openwhispr then
+  openwhispr:close()
+  o.launch_on_start("openwhispr-launch --hidden")
+end

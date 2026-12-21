@@ -8,6 +8,7 @@
 
 # repo housekeeping files that must not land in $HOME
 --ignore='^README\.md$'
+--ignore='^docs$'
 --ignore='^setup\.sh$'
 --ignore='^\.stowrc$'
 

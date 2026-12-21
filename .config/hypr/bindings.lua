@@ -32,7 +32,11 @@ o.bind(
 )
 
 hl.unbind("SUPER + ALT + SPACE")
-o.bind("SUPER + ALT + SPACE", "Dictate", "omarchy dictation toggle") -- whichever backend is installed (superwhisper/voxtype)
+o.bind(
+	"SUPER + ALT + SPACE",
+	"Dictate",
+	"command -v openwhispr >/dev/null && openwhispr --toggle-dictation || omarchy dictation toggle"
+) -- OpenWhispr on x86_64, Voxtype fallback elsewhere (meetings stay on Voxtype below)
 o.bind(
 	"SUPER + SHIFT + ALT + SPACE",
 	"Record meeting (start/stop)",
@@ -342,8 +346,8 @@ do
 end
 
 -- Opensky (voice/screen desktop agent), from its packaging/omarchy/opensky.lua
-o.bind("SUPER + ALT + O", "Open Opensky", os.getenv("HOME") .. "/.local/bin/opensky")
-o.bind("SUPER + ALT + ESCAPE", "Stop Opensky", os.getenv("HOME") .. "/.local/bin/opensky --stop")
+o.bind("SUPER + ALT + O", "Open Opensky", os.getenv("HOME") .. "/.local/bin/opensky --ozone-platform=x11")
+o.bind("SUPER + ALT + ESCAPE", "Stop Opensky", os.getenv("HOME") .. "/.local/bin/opensky --ozone-platform=x11 --stop")
 hl.window_rule({
     name = "opensky-bar",
     match = { title = "^Opensky$" },

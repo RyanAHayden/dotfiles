@@ -1,0 +1,7 @@
+#!/bin/bash
+# Launch OpenWhispr with HYPRLAND_CONFIG pointed at a stub so it never edits stowed dotfiles.
+stub="$HOME/.config/open-whispr/hypr-stub/hyprland.lua"
+mkdir -p "${stub%/*}"
+[ -e "$stub" ] || : >"$stub"
+export HYPRLAND_CONFIG="$stub"
+exec /usr/bin/openwhispr "$@"
