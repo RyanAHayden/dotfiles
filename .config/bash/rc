@@ -24,8 +24,10 @@ export MANPAGER='nvim +Man!'
 # My scripts: ~/.local/bin (cld, clds, ...) and ~/bin, both linked from dotfiles
 export PATH="$HOME/.local/bin:$PATH:$HOME/bin"
 
-# a = agy, bypass permissions (overrides omarchy agent alias)
+# a = agy, bypass permissions (overrides omarchy agent alias); as = same under clds's sudo session
+# (alias, not a script in ~/.local/bin, so /usr/bin/as isn't shadowed for compilers)
 alias a='agy --dangerously-skip-permissions'
+alias as="CLDS_LAUNCHER='agy --dangerously-skip-permissions' clds"
 
 # t [session] = attach (to named session if given), else new "Work"
 unalias t 2>/dev/null
