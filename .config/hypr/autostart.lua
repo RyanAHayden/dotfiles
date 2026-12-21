@@ -21,8 +21,6 @@ o.launch_on_start("quickshell -n -p $HOME/.config/quickshell/recent-windows")
 hl.layer_rule({ match = { namespace = "recent-window-switcher" }, no_anim = true, animation = "none" })
 
 -- OpenWhispr local GPU dictation (tray-only on login; openwhispr-launch stubs HYPRLAND_CONFIG so dotfiles stay untouched)
-local openwhispr = io.open("/usr/bin/openwhispr")
-if openwhispr then
-  openwhispr:close()
+if o.cmd_present("openwhispr") then
   o.launch_on_start("openwhispr-launch --hidden")
 end
