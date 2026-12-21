@@ -1,9 +1,0 @@
-{
-  "running": "Nightshift is running",
-  "paused": "Nightshift is paused",
-  "tasks": { "one": "%1 task in progress", "other": "%1 tasks in progress" },
-  "pause": "Pause",
-  "resume": "Resume",
-  "stop": "Stop",
-  "findings": "Open findings"
-}
