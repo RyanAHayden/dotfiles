@@ -17,7 +17,7 @@ Unit: `app-dev.lizardbyte.app.Sunshine.service` (`capture = kms`, ports reserved
   shortcuts sign -m anyone -i sync-clipboard.unsigned.shortcut -o sync-clipboard.shortcut
   ```
 - **Multi-PC clipboard (`CLIP_HUB`):** `this` (default) syncs with one PC; set `CLIP_HUB=<host[:port]>` (e.g. `truenas-scale` running `bin/clip-hub`, saved in `~/.config/clip-http.env`) to sync across all `omarchy-*` PCs and iOS.
-- **Phone audio follow (`phone-audio-follow.service`):** Routes iPhone Bluetooth audio through this PC only while Bluetooth headphones are connected here (`tether --bt-phone-audio here|phone`).
+- **Phone audio follow (`phone-audio-follow.service`):** Routes iPhone Bluetooth audio through this PC only while Bluetooth headphones are connected here (`tether --bt-phone-audio here|phone`); otherwise it drops the A2DP link the iPhone opens on its own when Tether connects.
 - **Manual Bluetooth (messages/calls):** Run `tether --bt-setup`, then `tether bt pair <iPhone-addr>`, and enable *Show Message Notifications* + *Sync Contacts* on iOS. (AirPods call handoff `--bt-airpods-enable on` / `--bt-airpods-handoff on` is left off to avoid fighting Pods.)
 
 ## Wake from sleep over Tailscale (`wake-pc`)

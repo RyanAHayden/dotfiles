@@ -1,15 +1,21 @@
 #!/bin/bash
 # The iPhone's audio plays through this PC only while Bluetooth headphones (the AirPods) are connected here, so
-# phone music follows the AirPods; otherwise it stays on the iPhone. Tether does the switching.
+# phone music follows the AirPods; otherwise it stays on the iPhone. Tether does the switching, but the iPhone (and
+# bluez's reconnect policy) still open A2DP on their own, so while it should stay on the phone that profile is dropped.
 # Runs as phone-audio-follow.service. ponytail: any Bluetooth sink counts as "the AirPods"
 set -u
 want=
 follow() {
 	pactl list short sinks | grep -q $'\tbluez_output\.' && w=here || w=phone
-	[[ $w == "$want" ]] && return
-	tether --bt-phone-audio "$w" >/dev/null 2>&1 && want=$w
+	[[ $w == "$want" ]] || { tether --bt-phone-audio "$w" >/dev/null 2>&1 && want=$w; }
+	[[ $w == phone ]] || return
+	# A phone streaming to us shows up as a bluez_input source; the AirPods mic is one too, so only drop phones.
+	for a in $(pactl list short sources | grep -o $'\tbluez_input\.[0-9A-F_]\{17\}' | cut -c14- | tr _ : | sort -u); do
+		bluetoothctl info "$a" | grep -q 'Icon: phone' &&
+			bluetoothctl disconnect "$a" 0000110a-0000-1000-8000-00805f9b34fb >/dev/null # A2DP only; MAP/tether stay
+	done
 }
 follow
 pactl subscribe | while read -r line; do
-	[[ $line == *"'new' on sink"* || $line == *"'remove' on sink"* ]] && { sleep 1; follow; }
+	[[ $line == *"'new' on sink #"* || $line == *"'new' on source #"* || $line == *"'remove' on sink #"* ]] && { sleep 1; follow; }
 done
