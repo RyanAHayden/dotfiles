@@ -16,7 +16,7 @@ Use at your own risk.
 ### Work PC (`./setup.sh --work`)
 
 Remembered on future runs (`./setup.sh --home` undoes it):
-- Stows without `--adopt` (keeps existing machine-local files like `monitors.lua` / `shell.json`) and prunes dead links.
+- Stows without `--adopt` (keeps existing machine-local files like `monitors.lua`) and prunes dead links. The shell (`shell.json`: bar, plugins) is shared: the PC's old one is moved to `shell.json.work-<date>`.
 - Skips boot/login tweaks, Discord/Vencord, Obsidian, Steam, and gaming extras; defaults Sunshine and Apple to `no`.
 - Keeps core apps (Zen, nvim, VS Code + lazycode, Spotify, Dolphin, KeePassXC, wiremix, disktree), theme, dictation, Syncthing, Tailscale, `~/sync/ssh/ssh_hosts`, laptop keys, and dock-off. (`cop` / `cops` run Copilot with `--allow-all`.)
 

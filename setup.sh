@@ -115,7 +115,13 @@ before=$(changed)
   ln -sfn "$(realpath -s --relative-to="$(dirname "$l")" "$(readlink "$l")")" "$l"
 done
 if $work; then
-  # No --adopt: a file this PC already has as its own (monitors, bar layout, ...) stays, and the repo's is skipped.
+  # The shell (bar, plugins) is shared: a work PC's own shell.json is set aside so the repo's is linked
+  shell_json=~/.config/omarchy/shell.json
+  if [ -f "$shell_json" ] && [ ! -L "$shell_json" ]; then
+    mv "$shell_json" "$shell_json.work-$(date +%Y%m%d-%H%M%S)"
+    later+=("this PC's old bar settings are in $shell_json.work-* (the repo's shell.json is linked now)")
+  fi
+  # No --adopt: a file this PC already has as its own (monitors, ...) stays, and the repo's is skipped.
   # -R also clears links to files the repo no longer has (left behind by switching branches).
   kept=() main_skip=() local_skip=()
   while IFS= read -r -d "" f; do
@@ -381,10 +387,6 @@ if [ "$APPLE" = y ]; then
     sudo ufw allow in on tailscale0 to any port 5134 proto tcp comment tether >/dev/null
     sudo ufw allow in on tailscale0 to any port 5135 proto tcp comment clip-http >/dev/null
   fi
-  if $work; then # a work PC keeps its own shell.json, so put the AirPods widgets on its bar
-    omarchy bar put superwhisper.pods --after omarchy.bluetooth >/dev/null
-    omarchy bar put ryha.airpods-connect --after superwhisper.pods >/dev/null
-  fi
   tether --list-devices 2>&1 | grep -q '"[0-9a-f]\{64\}"' ||
     later+=("iPhone: pair in the Tether app (Connect Manually > $(hostname):5134); clipboard Shortcut: docs/remote.md, PC name ${CLIP_HUB:-$(hostname)}")
 fi
@@ -414,7 +416,7 @@ echo "==> menu: Remove rows only show when searching inside Remove (post-update 
 "$DOTFILES/.config/omarchy/hooks/post-update.d/hide-remove-from-search"
 omarchy-restart-shell >/dev/null 2>&1 || true
 
-echo "==> dock off (only this setting: a work PC keeps its own shell.json)"
+echo "==> dock off"
 [ "$(omarchy-dock visibility)" = off ] || omarchy-dock visibility off
 
 echo "==> remove Omarchy's preinstalled web apps (first run only, so ones added later stay)"
