@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Middle-click autoscroll in every app, like Firefox's.
 
-Hold the middle button and move, or click it once and move: small cursor-style arrows pop out where you
-pressed, and the window under the cursor scrolls, faster the further the cursor is from that point. Holding
-stops when you let go; a click stops at the next click (which goes nowhere).
+Hold the middle button and move: small cursor-style arrows pop out where you pressed, and the window under the
+cursor scrolls, faster the further the cursor is from that point. It stops when you let go. A middle click that
+doesn't move still reaches the app as a normal middle click (paste, open in new tab, close tab), sent when you
+let go.
 
 Nothing sits between the mouse and the cursor: the mouse isn't grabbed or read at all. Hyprland takes only the
 middle button, through binds this script adds with `hyprctl eval` (the LUA below), and tells it about presses
@@ -44,7 +45,6 @@ from gi.repository import Gdk, GLib, GLibUnix, Gtk  # noqa: E402
 from gi.repository import Gtk4LayerShell as Layer  # noqa: E402
 
 START = 10  # px of movement before a held middle press starts scrolling
-CLICK = 0.35  # s: a press let go this fast is a toggle click, even if the mouse wiggled
 DEAD = 12  # px around the press point that don't scroll
 REACH = 300  # px from the press point where speed tops out
 SPEED = 2.2  # scroll speed: hi-res wheel units (120 = one notch) per second = SPEED * (px past DEAD) ** 1.45
@@ -55,10 +55,9 @@ SIZE = 48  # marker window size in px
 # Runs inside Hyprland. Window classes that keep their middle button are Lua patterns on the lowercased class;
 # anything tagged "game" (Omarchy tags Steam/Proton games) keeps it too.
 LUA = r"""
-autoscroll = { on = true, bound = false, held = false, armed = false }
+autoscroll = { on = true, bound = false, held = false, passing = false }
 local A = autoscroll
 local EXCLUDE = { "^zen", "^firefox", "^librewolf", "^floorp", "^blender", "^steam" }
-local ARM = { "mouse:272", "mouse:273" }
 
 local function emit(what)
   local p = hl.get_cursor_pos() or { x = 0, y = 0 }
@@ -90,30 +89,23 @@ end
 
 -- not while a scroll is going: dropping the bind then would lose the release that ends it
 function A.follow(w)
-  if A.on and not A.held and not A.armed then A.middle(not excluded(w)) end
+  if A.on and not A.held and not A.passing then A.middle(not excluded(w)) end
 end
 hl.on("window.active", function(w) A.follow(w) end)
 A.follow(hl.get_active_window())
 
--- toggle scrolling is on: the next click ends it and goes nowhere. (Not the wheel: binds can't tell the
--- mouse's wheel from our own scrolling, which would end it at once.)
-function A.arm()
-  A.armed = true
-  for _, k in ipairs(ARM) do
-    hl.bind(k, function() emit("click") end)
-    hl.bind(k, function() A.disarm() end, { release = true })
-  end
+-- a plain middle click: drop the bind so the click the script sends next reaches the app, then take it back
+function A.pass()
+  A.passing = true
+  A.middle(false)
 end
 
-function A.disarm()
-  if not A.armed then return end
-  A.armed = false
-  for _, k in ipairs(ARM) do unbind(k) end
+function A.unpass()
+  A.passing = false
   A.follow(hl.get_active_window())
 end
 
 function A.quit()
-  A.disarm()
   A.on = false
   A.middle(false)
 end
@@ -301,8 +293,7 @@ class Marker:
 
 class Scroller:
     # PENDING: middle is down, not moved yet. HOLD: middle held and moved, scrolls until it's let go.
-    # TOGGLE: middle clicked (a quick press), scrolls until the next click.
-    IDLE, PENDING, HOLD, TOGGLE = range(4)
+    IDLE, PENDING, HOLD = range(3)
 
     def __init__(self, marker):
         self.marker = marker
@@ -312,7 +303,7 @@ class Scroller:
         self.acc = [0.0, 0.0]  # unsent hi-res units, vertical and horizontal
         self.notch = [0, 0]  # hi-res units sent since the last legacy notch
         self.timer = None
-        # our scrolling comes from a little wheel-only device of its own
+        # our scrolling (and passed-on middle clicks) come from a little device of its own
         # (motion and buttons it never sends make udev and libinput take it for a mouse)
         self.wheel = evdev.UInput({e.EV_REL: [e.REL_X, e.REL_Y, e.REL_WHEEL, e.REL_HWHEEL,
                                               e.REL_WHEEL_HI_RES, e.REL_HWHEEL_HI_RES],
@@ -320,24 +311,25 @@ class Scroller:
                                   name="autoscroll wheel")
 
     def handle(self, what, x, y):
-        now = time.monotonic()
         if DEBUG:
             log(f"{what} at {x},{y} in state {self.state}")
         if self.state == self.IDLE:
             if what == "down":
                 self.state, self.anchor, self.dx, self.dy = self.PENDING, (x, y), 0.0, 0.0
-                self.pressed = now
                 self.start_timer()
-        elif self.state in (self.PENDING, self.HOLD) and what == "up":
-            if self.state == self.PENDING or now - self.pressed < CLICK:  # a click: scroll until the next one
-                if self.state == self.PENDING:
-                    self.marker.show(*self.anchor)
-                self.state = self.TOGGLE
-                lua("autoscroll.arm()")
-            else:
-                self.stop()
-        elif self.state == self.TOGGLE and what in ("down", "click"):
+        elif self.state == self.PENDING and what == "up":  # didn't move: give the app its middle click
             self.stop()
+            self.click()
+        elif self.state == self.HOLD and what == "up":
+            self.stop()
+
+    def click(self):
+        lua("autoscroll.pass()")
+        for value in (1, 0):
+            self.wheel.write(e.EV_KEY, e.BTN_MIDDLE, value)
+            self.wheel.syn()
+        # Hyprland reads the click within a few ms; take the button back after that
+        GLib.timeout_add(80, lambda: lua("autoscroll.unpass()") and False)
 
     def start_timer(self):
         self.acc, self.notch = [0.0, 0.0], [0, 0]
@@ -346,8 +338,6 @@ class Scroller:
             self.timer = GLib.timeout_add(TICK_MS, self.tick, priority=GLib.PRIORITY_HIGH)
 
     def stop(self):
-        if self.state == self.TOGGLE:
-            lua("autoscroll.disarm()")
         self.state = self.IDLE
         if self.timer:
             GLib.source_remove(self.timer)
