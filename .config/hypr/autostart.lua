@@ -15,6 +15,9 @@ if require("hypr.laptop") then o.launch_on_start("~/bin/battery-mode watch") end
 -- Re-wake a monitor left black by a failed DPMS-on (see bin/dpms-guard)
 o.launch_on_start("~/bin/dpms-guard")
 
+-- Middle-click autoscroll in every app: hold middle and move (see bin/autoscroll)
+o.launch_on_start("~/bin/autoscroll")
+hl.layer_rule({ match = { namespace = "autoscroll" }, no_anim = true, animation = "none" })
 
 -- Windows-style Alt+Tab preview overlay (from github.com/ilsmith0421/dotfiles).
 o.launch_on_start("quickshell -n -p $HOME/.config/quickshell/recent-windows")

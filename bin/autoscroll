@@ -1,0 +1,476 @@
+#!/usr/bin/env python3
+"""Middle-click autoscroll in every app, like Firefox's.
+
+Hold the middle button and move, or click it once and move: small cursor-style arrows pop out where you
+pressed, and the window under the cursor scrolls, faster the further the cursor is from that point. Holding
+stops when you let go; a click stops at the next click (which goes nowhere) or a wheel turn.
+
+Nothing sits between the mouse and the cursor: the mouse isn't grabbed or read at all. Hyprland takes only the
+middle button, through binds this script adds with `hyprctl eval` (the LUA below), and tells it about presses
+as custom events. This script sleeps until then, polls the cursor position only while scrolling, and scrolls
+through a wheel-only virtual device of its own. Games, Firefox-based browsers (which have their own autoscroll)
+and Blender (middle-drag orbits) keep their middle button: the bind is dropped while one of them has focus.
+
+Needs write access to /dev/uinput (the input group; setup.sh adds you, then log in again).
+Started from .config/hypr/autostart.lua. Log: journalctl --user -t autoscroll
+"""
+import os
+import sys
+
+# gtk4-layer-shell must be loaded before libwayland, so re-exec with it preloaded (then drop it for children)
+LAYER_SHELL = "/usr/lib/libgtk4-layer-shell.so"
+if "libgtk4-layer-shell" not in os.environ.get("LD_PRELOAD", ""):
+    os.environ["LD_PRELOAD"] = f"{LAYER_SHELL} {os.environ.get('LD_PRELOAD', '')}".strip()
+    os.execv(sys.executable, [sys.executable, *sys.argv])
+os.environ["LD_PRELOAD"] = os.environ["LD_PRELOAD"].replace(LAYER_SHELL, "").strip()
+
+import json
+import math
+import signal
+import socket
+import syslog
+import time
+
+import cairo
+import evdev
+import gi
+from evdev import ecodes as e
+
+gi.require_version("Gdk", "4.0")
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gtk4LayerShell", "1.0")
+gi.require_version("GLibUnix", "2.0")
+from gi.repository import Gdk, GLib, GLibUnix, Gtk  # noqa: E402
+from gi.repository import Gtk4LayerShell as Layer  # noqa: E402
+
+START = 6  # px of movement before a middle press becomes autoscroll instead of a click
+DEAD = 12  # px around the press point that don't scroll
+REACH = 300  # px from the press point where speed tops out
+SPEED = 2.2  # scroll speed: hi-res wheel units (120 = one notch) per second = SPEED * (px past DEAD) ** 1.45
+TICK_MS = 8  # scroll update rate
+SIZE = 48  # marker window size in px
+
+# Runs inside Hyprland. Window classes that keep their middle button are Lua patterns on the lowercased class;
+# anything tagged "game" (Omarchy tags Steam/Proton games) keeps it too.
+LUA = r"""
+autoscroll = { on = true, bound = false, held = false, armed = false }
+local A = autoscroll
+local EXCLUDE = { "^zen", "^firefox", "^librewolf", "^floorp", "^blender", "^steam" }
+local ARM = { "mouse:272", "mouse:273" }
+local WHEEL = { "mouse_down", "mouse_up", "mouse_left", "mouse_right" }
+
+local function emit(what)
+  local p = hl.get_cursor_pos() or { x = 0, y = 0 }
+  hl.dispatch(hl.dsp.event(string.format("autoscroll,%s,%d,%d", what, math.floor(p.x + 0.5), math.floor(p.y + 0.5))))
+end
+
+local function excluded(w)
+  if not w then return false end
+  if o and o.has_tag and o.has_tag(w, "game") then return true end
+  local class = string.lower(w.class or "")
+  for _, pattern in ipairs(EXCLUDE) do
+    if class:find(pattern) then return true end
+  end
+  return false
+end
+
+local function unbind(k) pcall(hl.unbind, k) end
+
+function A.middle(on)
+  if on == A.bound then return end
+  A.bound = on
+  if on then
+    hl.bind("mouse:274", function() A.held = true; emit("down") end)
+    hl.bind("mouse:274", function() A.held = false; emit("up") end, { release = true, transparent = true, ignore_mods = true })
+  else
+    unbind("mouse:274")
+  end
+end
+
+-- not while a scroll is going: dropping the bind then would lose the release that ends it
+function A.follow(w)
+  if A.on and not A.held and not A.armed then A.middle(not excluded(w)) end
+end
+hl.on("window.active", function(w) A.follow(w) end)
+A.follow(hl.get_active_window())
+
+-- toggle scrolling is on: the next click ends it and goes nowhere; a wheel turn ends it and still scrolls
+function A.arm()
+  A.armed = true
+  for _, k in ipairs(ARM) do
+    hl.bind(k, function() emit("click") end)
+    hl.bind(k, function() A.disarm() end, { release = true })
+  end
+  for _, k in ipairs(WHEEL) do
+    hl.bind(k, function() emit("wheel"); A.disarm() end, { non_consuming = true })
+  end
+end
+
+function A.disarm()
+  if not A.armed then return end
+  A.armed = false
+  for _, k in ipairs(ARM) do unbind(k) end
+  for _, k in ipairs(WHEEL) do unbind(k) end
+  A.follow(hl.get_active_window())
+end
+
+function A.quit()
+  A.disarm()
+  A.on = false
+  A.middle(false)
+end
+"""
+
+
+def log(msg):
+    syslog.syslog(msg)
+    print(msg, file=sys.stderr, flush=True)
+
+
+def hypr_raw(cmd):
+    path = f"{os.environ['XDG_RUNTIME_DIR']}/hypr/{os.environ['HYPRLAND_INSTANCE_SIGNATURE']}/.socket.sock"
+    with socket.socket(socket.AF_UNIX) as s:
+        s.settimeout(0.5)
+        s.connect(path)
+        s.sendall(cmd.encode())
+        data = b""
+        while chunk := s.recv(65536):
+            data += chunk
+    return data
+
+
+def hypr(cmd):
+    return json.loads(hypr_raw(f"j/{cmd}"))
+
+
+def lua(code):
+    try:
+        reply = hypr_raw(f"eval {code}").decode().strip()
+        if reply != "ok":
+            log(f"lua: {reply}")
+    except OSError as err:
+        log(f"lua: {err}")
+
+
+class Spring:
+    """A value that springs toward its target with a little overshoot: the pop."""
+
+    def __init__(self, value=0.0):
+        self.value = self.target = value
+        self.vel = 0.0
+
+    def step(self, dt, stiffness=700.0, damping=24.0):
+        self.vel += ((self.target - self.value) * stiffness - self.vel * damping) * dt
+        self.value += self.vel * dt
+        return abs(self.target - self.value) > 0.002 or abs(self.vel) > 0.01
+
+
+class Marker:
+    """A dot at the press point, with arrows that pop out toward the directions being scrolled and sit
+    further from the dot the faster it scrolls. Drawn like the Adwaita cursor; click-through."""
+
+    DIRS = ((0, -1), (0, 1), (-1, 0), (1, 0))
+
+    def __init__(self, app):
+        self.win = Gtk.ApplicationWindow(application=app)
+        self.win.set_default_size(SIZE, SIZE)
+        self.win.set_decorated(False)
+        Layer.init_for_window(self.win)
+        Layer.set_namespace(self.win, "autoscroll")
+        Layer.set_layer(self.win, Layer.Layer.OVERLAY)
+        Layer.set_keyboard_mode(self.win, Layer.KeyboardMode.NONE)
+        Layer.set_exclusive_zone(self.win, -1)
+        Layer.set_anchor(self.win, Layer.Edge.TOP, True)
+        Layer.set_anchor(self.win, Layer.Edge.LEFT, True)
+        css = Gtk.CssProvider()
+        css.load_from_string("window { background: transparent; }")
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.area = Gtk.DrawingArea(content_width=SIZE, content_height=SIZE)
+        self.area.set_draw_func(self.draw)
+        self.win.set_child(self.area)
+        self.win.connect("realize", lambda w: w.get_surface().set_input_region(cairo.Region()))
+        self.dot = Spring()
+        # per arrow: how far out of the dot it has popped (0 = inside it), and the speed (0..1) that sets how far
+        self.arrows = {d: (Spring(), Spring()) for d in self.DIRS}
+        self.hiding = False
+        self.anim = None
+        self.last = 0
+
+    def show(self, x, y):
+        mon = next((m for m in hypr("monitors") if m["x"] <= x < m["x"] + m["width"] / m["scale"]
+                    and m["y"] <= y < m["y"] + m["height"] / m["scale"]), None)
+        gdk_mon = None
+        if mon:
+            mons = Gdk.Display.get_default().get_monitors()
+            gdk_mon = next((mons.get_item(i) for i in range(mons.get_n_items())
+                            if mons.get_item(i).get_connector() == mon["name"]), None)
+            x, y = x - mon["x"], y - mon["y"]
+        self.win.set_visible(False)
+        Layer.set_monitor(self.win, gdk_mon)
+        Layer.set_margin(self.win, Layer.Edge.LEFT, round(x - SIZE / 2))
+        Layer.set_margin(self.win, Layer.Edge.TOP, round(y - SIZE / 2))
+        self.dot = Spring()
+        self.dot.target = 1
+        self.arrows = {d: (Spring(), Spring()) for d in self.DIRS}
+        self.hiding = False
+        self.win.present()
+        self.animate()
+
+    def hide(self):
+        # arrows go back into the dot first; frame() then pops the dot away
+        self.hiding = True
+        for out, _ in self.arrows.values():
+            out.target = 0
+        self.animate()
+
+    def steer(self, dx, dy):
+        if self.hiding:
+            return
+        for (ax, ay), (out, speed) in self.arrows.items():
+            d = ax * dx + ay * dy  # how far past the dot in this direction
+            out.target = 1.0 if d > DEAD else 0.0
+            if d > DEAD:
+                speed.target = min(1.0, (d - DEAD) / (REACH - DEAD)) ** 0.7
+        self.animate()
+
+    def animate(self):
+        if not self.anim:
+            self.last = 0
+            self.anim = self.area.add_tick_callback(self.frame)
+
+    def frame(self, _widget, clock):
+        now = clock.get_frame_time() / 1e6
+        dt, self.last = min(now - self.last, 0.05) if self.last else 1 / 120, now
+        moving = False
+        for _ in range(4):  # small substeps keep the spring stable
+            # pops in with a bounce, then shrinks smoothly away (no bounce) to nothing
+            moving = self.dot.step(dt / 4, *((350, 38) if self.hiding else (700, 24)))
+            for out, speed in self.arrows.values():
+                moving = out.step(dt / 4) | speed.step(dt / 4, 300, 30) | moving
+        if self.hiding and all(out.value < 0.15 for out, _ in self.arrows.values()):
+            self.dot.target = 0
+        self.area.queue_draw()
+        if not moving and self.hiding:
+            self.win.set_visible(False)
+            self.anim = None
+            return False
+        if not moving:
+            self.anim = None
+            return False
+        return True
+
+    def draw(self, _area, cr, w, h):
+        cx, cy = w / 2, h / 2
+        cr.set_line_join(cairo.LINE_JOIN_ROUND)
+        if self.dot.value > 0.01:
+            self.shape(cr, cx, cy, self.dot.value, lambda: cr.arc(0, 0, 2, 0, 2 * math.pi))
+        for (ax, ay), (out, speed) in self.arrows.items():
+            if out.value <= 0.02:
+                continue
+            k = min(1.0, out.value / 0.6)  # full size once clear of the dot, shrinking into it near the center
+            r = out.value * (7 + 10 * max(speed.value, 0))  # its distance from the dot
+            px, py = -ay, ax  # perpendicular
+
+            def arrow(ax=ax, ay=ay, px=px, py=py):  # 4px long, 6px wide, centered
+                cr.move_to(ax * 2, ay * 2)
+                cr.line_to(-ax * 2 + px * 3, -ay * 2 + py * 3)
+                cr.line_to(-ax * 2 - px * 3, -ay * 2 - py * 3)
+                cr.close_path()
+
+            self.shape(cr, cx + ax * r, cy + ay * r, k, arrow)
+
+    @staticmethod
+    def shape(cr, x, y, scale, path):
+        """Draws path() at (x, y), scaled: black fill, white outline, faint shadow, like the Adwaita cursor."""
+        cr.save()
+        cr.translate(x, y)
+        cr.scale(max(scale, 0), max(scale, 0))
+        cr.save()
+        cr.translate(0, 1)
+        path()
+        cr.set_source_rgba(0, 0, 0, 0.25)
+        cr.set_line_width(3)
+        cr.stroke()
+        cr.restore()
+        path()
+        cr.set_source_rgb(1, 1, 1)
+        cr.set_line_width(2)
+        cr.stroke_preserve()
+        cr.set_source_rgb(0, 0, 0)
+        cr.fill()
+        cr.restore()
+
+
+class Scroller:
+    # PENDING: middle is down, not moved yet. HOLD: middle held and moved, scrolls until it's let go.
+    # TOGGLE: middle clicked without moving, scrolls until the next click or wheel turn.
+    IDLE, PENDING, HOLD, TOGGLE = range(4)
+
+    def __init__(self, marker):
+        self.marker = marker
+        self.state = self.IDLE
+        self.anchor = (0, 0)
+        self.dx = self.dy = 0.0
+        self.acc = [0.0, 0.0]  # unsent hi-res units, vertical and horizontal
+        self.notch = [0, 0]  # hi-res units sent since the last legacy notch
+        self.timer = None
+        # our scrolling comes from a little wheel-only device of its own
+        # (motion and buttons it never sends make udev and libinput take it for a mouse)
+        self.wheel = evdev.UInput({e.EV_REL: [e.REL_X, e.REL_Y, e.REL_WHEEL, e.REL_HWHEEL,
+                                              e.REL_WHEEL_HI_RES, e.REL_HWHEEL_HI_RES],
+                                   e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT, e.BTN_MIDDLE]},
+                                  name="autoscroll wheel")
+
+    def handle(self, what, x, y):
+        if self.state == self.IDLE:
+            if what == "down":
+                self.state, self.anchor, self.dx, self.dy = self.PENDING, (x, y), 0.0, 0.0
+                self.start_timer()
+        elif self.state == self.PENDING and what == "up":  # clicked without moving: scroll until the next click
+            self.state = self.TOGGLE
+            lua("autoscroll.arm()")
+            self.marker.show(*self.anchor)
+        elif self.state == self.HOLD and what == "up":
+            self.stop()
+        elif self.state == self.TOGGLE and what in ("down", "click", "wheel"):
+            self.stop()
+
+    def start_timer(self):
+        self.acc, self.notch = [0.0, 0.0], [0, 0]
+        self.last = time.monotonic()
+        if not self.timer:
+            self.timer = GLib.timeout_add(TICK_MS, self.tick, priority=GLib.PRIORITY_HIGH)
+
+    def stop(self):
+        if self.state == self.TOGGLE:
+            lua("autoscroll.disarm()")
+        self.state = self.IDLE
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = None
+        self.marker.hide()
+
+    def tick(self):
+        now = time.monotonic()
+        dt, self.last = now - self.last, now
+        # speed comes from how far the cursor now is above/below (and left/right of) where you pressed
+        try:
+            pos = hypr("cursorpos")
+            self.dx, self.dy = pos["x"] - self.anchor[0], pos["y"] - self.anchor[1]
+        except (OSError, ValueError, KeyError):
+            pass
+        if self.state == self.PENDING:
+            if math.hypot(self.dx, self.dy) <= START:
+                return True
+            self.state = self.HOLD
+            self.marker.show(*self.anchor)
+        self.marker.steer(self.dx, self.dy)
+        sent = False
+        # moving down scrolls down (negative wheel); moving right scrolls right (positive hwheel)
+        for i, (d, sign, hi, lo) in enumerate(((self.dy, -1, e.REL_WHEEL_HI_RES, e.REL_WHEEL),
+                                               (self.dx, 1, e.REL_HWHEEL_HI_RES, e.REL_HWHEEL))):
+            past = min(abs(d), REACH) - DEAD
+            if past <= 0:
+                self.acc[i] = 0.0
+                continue
+            self.acc[i] += math.copysign(SPEED * past**1.45 * dt, d) * sign
+            units = int(self.acc[i])
+            if not units:
+                continue
+            self.acc[i] -= units
+            self.wheel.write(e.EV_REL, hi, units)
+            self.notch[i] += units
+            if abs(self.notch[i]) >= 120:
+                n = int(self.notch[i] / 120)
+                self.wheel.write(e.EV_REL, lo, n)
+                self.notch[i] -= n * 120
+            sent = True
+        if sent:
+            self.wheel.syn()
+        return True
+
+
+class Events:
+    """Hyprland's event socket: our middle-button events, and config reloads (which drop our binds)."""
+
+    def __init__(self, scroller):
+        self.scroller = scroller
+        self.buf = b""
+        path = f"{os.environ['XDG_RUNTIME_DIR']}/hypr/{os.environ['HYPRLAND_INSTANCE_SIGNATURE']}/.socket2.sock"
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.connect(path)
+        GLib.io_add_watch(self.sock.fileno(), GLib.PRIORITY_HIGH, GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, self.on_io)
+
+    def on_io(self, *_):
+        data = self.sock.recv(65536)
+        if not data:  # Hyprland is gone
+            Gtk.Application.get_default().quit()
+            return False
+        self.buf += data
+        *lines, self.buf = self.buf.split(b"\n")
+        for line in lines:
+            if line.startswith(b"custom>>autoscroll,"):
+                what, x, y = line.decode()[len("custom>>autoscroll,"):].split(",")
+                self.scroller.handle(what, int(x), int(y))
+            elif line.startswith(b"configreloaded>>"):  # a fresh Lua state: add the binds again, once it settles
+                self.scroller.stop()
+                GLib.timeout_add(300, lambda: lua(LUA) and False)
+        return True
+
+
+scroller = None
+
+
+def main():
+    syslog.openlog("autoscroll")
+    if "--preview" in sys.argv:  # show the marker at the cursor, steering it around for a few seconds
+        return preview()
+    if not os.access("/dev/uinput", os.W_OK):
+        log("no write access to /dev/uinput (join the input group and log in again)")
+        sys.exit(1)
+    app = Gtk.Application(application_id="dev.dotfiles.autoscroll")
+
+    def activate(app):
+        global scroller
+        app.hold()
+        scroller = Scroller(Marker(app))  # the wheel device can take a couple of seconds to show up
+        Events(scroller)
+        lua(LUA)
+        log("ready")
+
+    app.connect("activate", activate)
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, sig, app.quit)
+    try:
+        app.run([])
+    finally:
+        lua("if autoscroll then autoscroll.quit() end")
+
+
+def preview():
+    app = Gtk.Application(application_id="dev.dotfiles.autoscroll.preview")
+
+    def activate(app):
+        app.hold()
+        marker = Marker(app)
+        pos = hypr("cursorpos")
+        marker.show(pos["x"], pos["y"])
+        t0 = time.monotonic()
+
+        def demo():
+            t = time.monotonic() - t0
+            if t < 4:
+                marker.steer(*((0, -40), (150, -150), (150, 0), (0, 200))[int(t)])
+                return True
+            marker.hide()
+            GLib.timeout_add(500, app.quit)
+            return False
+
+        GLib.timeout_add(30, demo)
+
+    app.connect("activate", activate)
+    app.run([])
+
+
+if __name__ == "__main__":
+    main()

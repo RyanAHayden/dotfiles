@@ -290,6 +290,10 @@ else
     https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/spotify.png
 fi
 
+echo "==> middle-click autoscroll in every app (bin/autoscroll, started from .config/hypr/autostart.lua; works after the next login)"
+sudo pacman -S --needed --noconfirm python-evdev python-gobject python-cairo gtk4-layer-shell
+id -nG "$USER" | grep -qw input || sudo usermod -aG input "$USER"
+
 echo "==> Bluetooth headphones stay in full quality when an app uses a mic (stowed WirePlumber config, applied live)"
 wpctl settings bluetooth.autoswitch-to-headset-profile false >/dev/null 2>&1 || true
 
