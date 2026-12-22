@@ -410,8 +410,12 @@ class Events:
         *lines, self.buf = self.buf.split(b"\n")
         for line in lines:
             if line.startswith(b"custom>>autoscroll,"):
-                what, x, y = line.decode()[len("custom>>autoscroll,"):].split(",")
-                self.scroller.handle(what, int(x), int(y))
+                try:
+                    what, x, y = line.decode()[len("custom>>autoscroll,"):].split(",")
+                    x, y = int(x), int(y)
+                except ValueError:  # not one of ours; an exception here would stop this watch for good
+                    continue
+                self.scroller.handle(what, x, y)
             elif line.startswith(b"configreloaded>>"):  # a fresh Lua state: add the binds again, once it settles
                 self.scroller.stop()
                 GLib.timeout_add(300, lambda: lua(LUA) and False)
