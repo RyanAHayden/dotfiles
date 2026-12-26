@@ -1,7 +1,7 @@
 # GitHub token that doesn't expire
 
 `gh` logins get revoked by a password reset, a security sweep, or a year unused. A classic token set to never
-expire lasts until you revoke it by hand. Make one per account (RyanAHayden, FIZL0).
+expire lasts until you revoke it by hand. Make one per account.
 
 1. Signed in as that account, open https://github.com/settings/tokens/new (Tokens (classic)).
 2. Note: the machine's name. **Expiration: No expiration.** Scopes: `repo`, `workflow`, `read:org`
