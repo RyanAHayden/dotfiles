@@ -7,9 +7,9 @@ expire lasts until you revoke it by hand. Make one per account.
 2. Note: the machine's name. **Expiration: No expiration.** Scopes: `repo`, `workflow`, `read:org`
    (add `admin:public_key` to manage SSH keys with `gh`).
 3. Generate it and copy it. GitHub only shows it once.
-4. Load it into `gh` without it landing in shell history. The prompt reads one line, so paste and press Enter:
+4. Run `gh auth login`, pick GitHub.com → HTTPS → **Paste an authentication token**, and paste it (input is
+   hidden, nothing lands in shell history). Then:
    ```
-   read -rs t && echo "$t" | gh auth login -h github.com --with-token && unset t
    gh auth setup-git
    gh auth status
    ```
