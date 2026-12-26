@@ -24,6 +24,7 @@ Remembered on future runs (`./setup.sh --home` undoes it):
 
 - **[Remote access & Apple devices](docs/remote.md)** — Sunshine/Moonlight, AirPods & iPhone (Pods, Tether, Back Tap clipboard, `CLIP_HUB`), `wake-pc`, tmux SSH image paste
 - **[Gaming](docs/gaming.md)** — Steam, Fortnite (EAC), stretched res
+- **[GitHub token](docs/github-token.md)** — classic token that never expires, loaded into `gh`
 - **[Disk encryption / Secure Boot](etc/initcpio/README.md)** — TPM2 unlock (afterwards run `omarchy system login $USER --no-autologin` to keep a login password)
 
 ## Retired
