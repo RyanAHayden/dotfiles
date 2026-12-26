@@ -1,0 +1,8 @@
+[Unit]
+Description=Delete Trash items older than 30 days
+
+[Service]
+Type=oneshot
+ExecStart=%h/bin/trash-expire
+Nice=19
+IOSchedulingClass=idle
