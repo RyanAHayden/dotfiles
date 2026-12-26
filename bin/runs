@@ -1,0 +1,25 @@
+#!/bin/bash
+# Pause or unpause every agent-runner run on this machine at once.
+#   runs pause     start no new tasks anywhere (running tasks finish)
+#   runs unpause   resume every run that is paused
+case "$1" in
+  pause)   flag=() ;;
+  unpause) flag=(--off) ;;
+  *) sed -n '2,4s/^# \{0,1\}//p' "$0"; exit 1 ;;
+esac
+
+list=$(agent-runner list) || exit 1
+fail=0
+while IFS= read -r line; do
+  [[ $line =~ ^[^[:space:]].*run\ up:.*\((/.*)\)$ ]] || continue
+  dir=${BASH_REMATCH[1]}
+  state=${line%"($dir)"}
+  if [[ $state =~ ,\ paused ]]; then paused=1; else paused=0; fi
+  [[ $1 == pause && $paused == 1 || $1 == unpause && $paused == 0 ]] && continue
+  if (cd "$dir" && agent-runner pause "${flag[@]}") </dev/null >/dev/null; then
+    echo "$1: ${dir##*/}"
+  else
+    echo "$1 FAILED: ${dir##*/}" >&2; fail=1
+  fi
+done <<<"$list"
+exit $fail
