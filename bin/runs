@@ -1,7 +1,7 @@
 #!/bin/bash
 # Pause or unpause every agent-runner run on this machine at once.
-#   runs pause     start no new tasks anywhere (running tasks finish)
-#   runs unpause   resume every run that is paused
+#   runs pause     freeze every run where it is (running agents too)
+#   runs unpause   carry on every run that is paused
 case "$1" in
   pause)   flag=() ;;
   unpause) flag=(--off) ;;
